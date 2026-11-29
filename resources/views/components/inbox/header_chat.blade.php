@@ -6,7 +6,7 @@
 @props(['name', 'avatar' => null, 'back' => null, 'response' => null])
 
 <header {{ $attributes->class(['sticky top-0 z-20 flex h-[124px] shrink-0 items-center gap-3 rounded-b-3xl bg-white px-10 pb-5 pt-16 shadow-card']) }}>
-  <a href="{{ $back ?? 'javascript:history.back()' }}" aria-label="Kembali"
+  <a href="{{ $back ?? url('/chat') }}" data-back aria-label="Kembali"
      class="mr-0.5 flex size-6 shrink-0 items-center justify-center text-grey-800">
     <x-icon name="arrow-left" :size="24" />
   </a>
@@ -20,7 +20,7 @@
     @endif
   </div>
 
-  <button type="button" aria-label="Menu" class="flex size-6 shrink-0 items-center justify-center text-grey-800">
+  <button type="button" aria-label="Menu" data-popup-open="popup-demo" class="flex size-6 shrink-0 items-center justify-center text-grey-800">
     <x-icon name="ellipsis-vertical" :size="24" />
   </button>
 </header>

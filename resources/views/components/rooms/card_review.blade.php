@@ -2,7 +2,7 @@
 {{-- UC-05 Membaca Ulasan Pengguna Ruangan --}}
 {{-- Kartu ulasan: avatar + nama + tanggal + bintang, lalu komentar.
      Pakai: <x-card_review name="Nabila Putri" date="23 June 2026" :rating="5" comment="..." /> --}}
-@props(['name', 'date', 'comment', 'rating' => 5, 'avatar' => null])
+@props(['name', 'date', 'comment', 'rating' => 5, 'avatar' => null, 'ringkas' => false])
 
 <div {{ $attributes->class(['flex flex-col gap-2 rounded-xl bg-white px-4 py-3 shadow-card']) }}>
   <div class="flex items-center gap-3">
@@ -21,5 +21,5 @@
     </div>
   </div>
 
-  <p class="text-[10px] leading-[14px] font-medium text-grey-800">{{ $comment }}</p>
+  <p @class(['break-words text-[10px] leading-[14px] font-medium text-grey-800', 'line-clamp-4' => $ringkas])>{{ $comment }}</p>
 </div>

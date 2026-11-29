@@ -1,0 +1,7 @@
+Foto profil mahasiswa demo (placeholder = salinan images/avatar.jpg).
+Ganti manual dengan menimpa file <NRP>.jpg (disarankan persegi, mis. 256x256).
+Dipakai di halaman Profile, header, ulasan, dan chat.
+Akun hasil Sign Up memakai images/avatar.jpg.
+
+5026241065 Satrio    5026241124 Thoriq    5026241199 Satya     5026241036 Tasia
+5026241201 Thalia    5026240001 Dummy A   5026240002 Dummy B

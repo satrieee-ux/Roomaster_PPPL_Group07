@@ -4,7 +4,7 @@
        $booking     = satu baris v_peminjaman_tampil
                       (dipakai: id, nama_tamu, kode_ruangan, tanggal_pakai, waktu_mulai, waktu_selesai)
        $bisaCheckin = true jika check-in boleh dilakukan sekarang
-                      (sementara: is_upcoming = 1, atau jadwal sedang berjalan dengan status 'disetujui').
+                      (1 jam sebelum mulai sampai 15 menit setelah mulai; lihat App\Support\StatusPeminjaman).
      Proceed di popup mengirim form POST (hanya @csrf). Controller mengisi waktu_checkin = NOW(),
      status = 'berlangsung', dan insert riwayat_peminjaman, lalu redirect ke halaman berhasil.
      Foto dan Additional Notes hanya tampilan, TIDAK disimpan (keputusan DDL no. 8). --}}
@@ -23,7 +23,7 @@ $jam = substr($booking->waktu_mulai, 0, 5).' - '.substr($booking->waktu_selesai,
 
 @section('content')
 <div class="flex min-h-full flex-col bg-grey-100">
-  <x-header_topappbar title="Check-In" :back="route('home')" :showHome="false" />
+  <x-header_topappbar title="Check-In" :back="route('bookings')" :showHome="false" />
 
   <main class="flex flex-1 flex-col gap-4 px-6 pb-5 pt-5">
     <h2 class="text-[24px] leading-7 font-extrabold text-grey-800">Check-In Process</h2>
@@ -62,7 +62,7 @@ $jam = substr($booking->waktu_mulai, 0, 5).' - '.substr($booking->waktu_selesai,
         <h3 class="text-[16px] leading-6 font-medium text-grey-800">Standard Procedure</h3>
         <p class="text-[14px] leading-5 font-normal text-grey-600">
           Please document the initial state of the room before using the room. Any form of failure of compliance will be handled according Roomaster's
-          <a href="#" class="font-semibold text-primary-500 underline">user Terms &amp; Conditions.</a>
+          <button type="button" data-popup-open="popup-terms" class="font-semibold text-primary-500 underline">user Terms &amp; Conditions.</button>
         </p>
       </div>
     </section>
@@ -86,13 +86,12 @@ $jam = substr($booking->waktu_mulai, 0, 5).' - '.substr($booking->waktu_selesai,
   {{-- Bar bawah sticky --}}
   <div class="sticky bottom-0 z-30 bg-grey-100 px-6 pb-5">
     <div class="flex flex-col gap-3 border-t border-grey-300 pt-4">
-      {{-- TODO [TIM] B5: jendela check-in 1 jam (is_upcoming) atau 30 menit belum diputuskan.
-           Jika berubah, ubah juga teks di bawah tombol nonaktif. --}}
+      <x-form_error name="checkin" class="text-center" />
       @if($bisaCheckin)
         <x-button type="button" variant="primary" size="large" class="w-full" data-popup-open="popup-checkin">Check In</x-button>
       @else
         <x-button type="button" variant="disabled" size="large" class="w-full">Check In</x-button>
-        <p class="text-center text-[12px] leading-4 font-medium text-warning-500">Check-in opens 1 hour before the booking starts.</p>
+        <p class="text-center text-[12px] leading-4 font-medium text-warning-500">Check-in is open from 1 hour before until 15 minutes after the booking starts.</p>
       @endif
       <p class="text-center text-[12px] leading-4 font-normal text-grey-600">By checking in, you agree to the facility usage terms and conditions.</p>
     </div>

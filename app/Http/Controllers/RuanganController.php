@@ -112,8 +112,9 @@ class RuanganController extends Controller
     // ---------------------------------------------------------------
 
     // Halaman awal pencarian
-    public function showSearch()
+    public function showSearch(Request $request)
     {
+        $this->bersihkanKriteria($request);
         $idMahasiswa = Auth::user()->mahasiswa->id;
 
         return view('pages.search.melakukan_search', [
@@ -146,11 +147,13 @@ class RuanganController extends Controller
     // Saring data_ruangan dengan semua kriteria yang ada di URL lalu tampilkan halaman hasil
     private function tampilkanHasil(Request $request)
     {
-        $q         = trim((string) $request->query('q', ''));
-        $kapasitas = (array) $request->query('capacity', []);   // contoh ['20-49', '100+']
-        $fasilitas = (array) $request->query('facilities', []); // id fasilitas
-        $kategori  = (array) $request->query('type', []);       // 'skpb' / 'departemen'
-        $tanggal   = $request->query('date');                    // YYYY-MM-DD
+        [
+            'q'          => $q,
+            'capacity'   => $kapasitas,    // contoh ['20-49', '100+']
+            'facilities' => $fasilitas,    // id fasilitas
+            'type'       => $kategori,     // 'skpb' / 'departemen'
+            'date'       => $tanggal,      // YYYY-MM-DD atau null
+        ] = $this->bersihkanKriteria($request);
 
         $query = Ruangan::query();
 
@@ -212,6 +215,36 @@ class RuanganController extends Controller
     // ---------------------------------------------------------------
     // Bantuan
     // ---------------------------------------------------------------
+
+    // Kriteria dari URL bisa diubah siapa saja. Nilai yang bentuknya salah dibuang, bukan membuat error.
+    // Query request ikut diganti supaya request('q') dan kawan-kawan di Blade menerima nilai bersih.
+    private function bersihkanKriteria(Request $request): array
+    {
+        $teks = fn ($nilai) => is_string($nilai) ? trim($nilai) : '';
+        $daftar = fn (string $nama) => array_values(array_unique(array_filter((array) $request->query($nama, []), 'is_string')));
+
+        $tanggal = $teks($request->query('date'));
+        $tanggalSah = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $tanggal, $m)
+            && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+
+        $bersih = [
+            'q'          => mb_substr($teks($request->query('q')), 0, 100),
+            'capacity'   => array_values(array_intersect($daftar('capacity'), array_keys(self::RENTANG_KAPASITAS))),
+            'facilities' => array_values(array_filter($daftar('facilities'), 'ctype_digit')),
+            'type'       => array_values(array_intersect($daftar('type'), ['skpb', 'departemen'])),
+            'date'       => $tanggalSah ? $tanggal : null,
+        ];
+
+        foreach ($bersih as $nama => $nilai) {
+            if ($nilai === '' || $nilai === null || $nilai === []) {
+                $request->query->remove($nama);
+            } else {
+                $request->query->set($nama, $nilai);
+            }
+        }
+
+        return $bersih;
+    }
 
     // Data tab SKPB / Departemen: rekomendasi (rating tertinggi) + semua ruangan kategori tsb
     private function dataKategori(string $kategori): array

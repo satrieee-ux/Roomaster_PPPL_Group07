@@ -17,7 +17,7 @@
   <h2 class="mt-12 text-center text-[24px] leading-7 font-extrabold text-grey-800">Check-In Success</h2>
   <p class="mt-5 text-center text-[16px] leading-6 font-normal text-grey-600">
     Your room booking check-in process has been completed. Use the room accordingly as stated in Roomaster’s
-    <a href="#" class="font-semibold text-primary-500 underline">user Terms &amp; Conditions.</a>
+    <button type="button" data-popup-open="popup-terms" class="font-semibold text-primary-500 underline">user Terms &amp; Conditions.</button>
   </p>
 
   <x-button :href="route('home')" variant="primary" size="large" iconLeft="home" class="mt-28 h-12! w-full">Back to Home</x-button>

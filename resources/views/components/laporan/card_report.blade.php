@@ -12,7 +12,7 @@
     'kodeRuangan',
     'lokasi'  => null,
     'tanggal' => null,    // laporan_kerusakan.tanggal_lapor
-    'kategori',           // ENUM: ac|proyektor_av|listrik|furnitur|jaringan|kebersihan|lainnya
+    'kategori' => null,   // ENUM: ac|proyektor_av|listrik|furnitur|jaringan|kebersihan|lainnya
     'status',             // ENUM: draft|pending|diproses|selesai
     'detailHref'   => null,
     'continueHref' => null,
@@ -28,7 +28,7 @@
         'jaringan'     => ['Network',          'wifi'],
         'kebersihan'   => ['Cleanliness',      'alert-circle'],
         'lainnya'      => ['Others',           'alert-circle'],
-    ][$kategori] ?? ['Others', 'alert-circle'];
+    ][$kategori ?? ''] ?? [$kategori ? 'Others' : 'No category yet', 'alert-circle'];
 
     // Bulan berbahasa Indonesia seperti di gambar: "24 Okt 2023"
     $tgl = $tanggal ? \Carbon\Carbon::parse($tanggal)->locale('id')->translatedFormat('d M Y') : null;

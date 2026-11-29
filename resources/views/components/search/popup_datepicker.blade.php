@@ -55,7 +55,7 @@
       label.textContent = M[cur.getMonth()];
       var first = cur.getDay();
       var total = new Date(cur.getFullYear(), cur.getMonth() + 1, 0).getDate();
-      var rows = Math.ceil((first + total) / 7);
+      var rows = 6;                                   // selalu 6 baris supaya tinggi popup sama tiap bulan
       grid.innerHTML = '';
       for (var i = 0; i < rows * 7; i++) {
         var d = new Date(cur.getFullYear(), cur.getMonth(), 1 - first + i);

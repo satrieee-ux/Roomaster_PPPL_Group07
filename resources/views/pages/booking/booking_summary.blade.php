@@ -148,7 +148,14 @@
     <div class="sticky bottom-0 z-30 bg-grey-100 px-6 pb-5">
         <div class="flex flex-col gap-2 border-t border-grey-300 pt-4">
             <x-button :href="$backUrl" variant="primary" size="large" class="w-full">Done</x-button>
-            @if($status === 'selesai')
+            @if($status === 'draft' && isset($ruanganId))
+                <x-button :href="route('booking.form', ['id' => $ruanganId, 'lanjut' => 1])" variant="secondary" size="large" class="w-full">Continue Draft</x-button>
+            @elseif($status === 'berlangsung')
+                <x-button :href="route('checkout', data_get($booking, 'id'))" variant="secondary" size="large" class="w-full">Check Out</x-button>
+            @elseif(data_get($booking, 'isUpcoming'))
+                <x-button :href="route('checkin', data_get($booking, 'id'))" variant="secondary" size="large" class="w-full">Check In</x-button>
+            @endif
+            @if($status === 'selesai' && ! ($sudahDiulas ?? false))
                 <x-button type="button" variant="secondary" size="large" class="w-full" data-popup-open="popup-buatreview">Review Room</x-button>
             @endif
             <p class="mt-1 text-center text-[12px] leading-4 font-medium text-grey-500">
@@ -157,7 +164,7 @@
         </div>
     </div>
 
-    @if($status === 'selesai' && data_get($booking, 'id'))
+    @if($status === 'selesai' && ! ($sudahDiulas ?? false) && data_get($booking, 'id'))
         <x-popup_buatreview :submitUrl="route('ulasan.store', data_get($booking, 'id'))" />
     @endif
 

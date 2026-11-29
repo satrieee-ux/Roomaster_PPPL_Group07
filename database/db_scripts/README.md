@@ -31,8 +31,16 @@ mysql -u root -p roomaster < 04_procedures_rpc.sql
 mysql -u root -p roomaster < 05_security_rls.sql     # ganti password placeholder dulu!
 mysql -u root -p roomaster < 06_seed_master.sql      # ruangan + fasilitas (WAJIB agar ruangan tampil)
 mysql -u root -p roomaster < 07_seed_demo.sql        # opsional: data demo + akun testing
-mysql -u root -p roomaster < 08_tambahan.sql         # opsional: indeks, event (nonaktif)
+mysql -u root -p roomaster < 08_tambahan.sql         # indeks, event, simulator
+mysql -u root -p roomaster < 09_perbaikan_testing.sql  # WAJIB: tabel chat TU, draft laporan, aturan check-in
 ```
+
+Perintah `<` tidak didukung PowerShell: jalankan lewat Command Prompt (cmd). Untuk menerapkan data seed baru
+pada database lama, hapus dulu databasenya (`DROP DATABASE roomaster;`), lalu jalankan `database/roomaster.sql`
+dan semua script di atas berurutan.
+
+Aplikasi juga memerlukan `php artisan storage:link` (preview bukti laporan). Untuk unggah foto/video,
+naikkan batas di `php.ini`, misalnya `upload_max_filesize = 20M` dan `post_max_size = 64M`.
 
 Jika `CREATE FUNCTION` ditolak karena binlog: `SET GLOBAL log_bin_trust_function_creators = 1;`
 
@@ -43,9 +51,10 @@ Jika `CREATE FUNCTION` ditolak karena binlog: `SET GLOBAL log_bin_trust_function
 | 03_triggers.sql | Aturan bisnis: matriks transisi status, bentrok slot (hanya `disetujui`/`berlangsung`), data beku setelah diajukan, riwayat + notifikasi otomatis, ulasan hanya setelah selesai, dokumen hanya saat draft/revisi, validasi peserta pesan, alur laporan |
 | 04_procedures_rpc.sql | 28 procedure (draft, dokumen, pengajuan, batal, check-in/out, ulasan, chat, notifikasi, laporan, keputusan TU/Sarpras, dll.) |
 | 05_security_rls.sql | View `rls_*`, role, user `roomaster_*` (password placeholder), blok uji manual RLS. Tanpa user TU/Sarpras (penggunanya hanya mahasiswa) |
-| 06_seed_master.sql | 11 fasilitas, 12 ruangan, relasi fasilitas, info TU dummy (idempoten) |
+| 06_seed_master.sql | 11 fasilitas, 12 ruangan, relasi fasilitas, 12 PIC TU fiktif, satu per ruangan (idempoten) |
 | 07_seed_demo.sql | 7 mahasiswa + akun testing, peminjaman di semua status, ulasan, favorit, chat, laporan, notifikasi |
-| 08_tambahan.sql | Indeks pendukung (termasuk unik `(id_peminjaman, jenis_dokumen)`), 3 event (2 nonaktif, simulator TU/Sarpras **aktif**), simulator TU/Sarpras `sp_demo_simulasi_tu_sarpras`, cek zona waktu |
+| 08_tambahan.sql | Indeks pendukung (termasuk unik `(id_peminjaman, jenis_dokumen)`), 3 event (draft usang nonaktif; batal-tidak-hadir 15 menit dan simulator TU/Sarpras **aktif**), simulator TU/Sarpras `sp_demo_simulasi_tu_sarpras`, cek zona waktu |
+| 09_perbaikan_testing.sql | Tabel `pesan_tu` (chat ke TU, simulasi), `kategori_kerusakan` boleh NULL untuk draft, `is_upcoming` mengikuti jendela check-in (1 jam sebelum s.d. 15 menit setelah mulai) |
 | 99_drop_objek_tambahan.sql | Menghapus semua objek tambahan (tabel/data tidak disentuh) |
 
 ## TU & Sarpras tidak punya user

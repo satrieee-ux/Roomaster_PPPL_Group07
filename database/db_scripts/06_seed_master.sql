@@ -18,13 +18,24 @@
 USE roomaster;
 
 -- ---------------------------------------------------------------------
--- 1. informasi_tu: PIC ruangan (kontak, bukan akun). Sama dengan dummy di DDL.
+-- 1. informasi_tu: PIC ruangan (kontak, bukan akun). Satu PIC per ruangan.
+--    Nama dan email FIKTIF untuk simulasi chat; ganti dengan data TU asli bila ada.
 -- ---------------------------------------------------------------------
 INSERT INTO informasi_tu (nama, email, foto_profil, rata_respon_menit) VALUES
-    ('TU Dummy 1', 'tu.dummy1@example.test', NULL, 120),
-    ('TU Dummy 2', 'tu.dummy2@example.test', NULL, 60)
+    ('Rina Kartikasari', 'rina.kartikasari@example.test', 'images/tu/rina.kartikasari.jpg', 120),
+    ('Bagus Prasetyo', 'bagus.prasetyo@example.test', 'images/tu/bagus.prasetyo.jpg', 90),
+    ('Dwi Lestari Ningrum', 'dwi.lestari@example.test', 'images/tu/dwi.lestari.jpg', 60),
+    ('Hendra Wijaya', 'hendra.wijaya@example.test', 'images/tu/hendra.wijaya.jpg', 120),
+    ('Maya Puspitasari', 'maya.puspitasari@example.test', 'images/tu/maya.puspitasari.jpg', 45),
+    ('Fajar Nugroho', 'fajar.nugroho@example.test', 'images/tu/fajar.nugroho.jpg', 60),
+    ('Siti Rahmawati', 'siti.rahmawati@example.test', 'images/tu/siti.rahmawati.jpg', 60),
+    ('Agus Setiawan', 'agus.setiawan@example.test', 'images/tu/agus.setiawan.jpg', 120),
+    ('Lukman Hakim', 'lukman.hakim@example.test', 'images/tu/lukman.hakim.jpg', 180),
+    ('Novi Andriani', 'novi.andriani@example.test', 'images/tu/novi.andriani.jpg', 45),
+    ('Rizky Firmansyah', 'rizky.firmansyah@example.test', 'images/tu/rizky.firmansyah.jpg', 90),
+    ('Wulan Maharani', 'wulan.maharani@example.test', 'images/tu/wulan.maharani.jpg', 60)
 ON DUPLICATE KEY UPDATE
-    nama = VALUES(nama), rata_respon_menit = VALUES(rata_respon_menit);
+    nama = VALUES(nama), rata_respon_menit = VALUES(rata_respon_menit), foto_profil = VALUES(foto_profil);
 
 -- ---------------------------------------------------------------------
 -- 2. fasilitas
@@ -58,53 +69,53 @@ VALUES
     ('SI-4202', 'Ruang Kelas SI-4202', 'departemen', 'Kelas', 40,
      'Gedung Departemen Sistem Informasi, Lantai 4',
      'Ruang kelas dengan proyektor dan AC, cocok untuk kuliah pengganti, diskusi kelompok, dan presentasi.',
-     'images/rooms/si-4202.jpg', (SELECT id FROM informasi_tu WHERE email = 'tu.dummy1@example.test')),
+     'images/rooms/si-4202.jpg', (SELECT id FROM informasi_tu WHERE email = 'rina.kartikasari@example.test')),
     ('SI-4203', 'Ruang Kelas SI-4203', 'departemen', 'Kelas', 40,
      'Gedung Departemen Sistem Informasi, Lantai 4',
      'Ruang kelas bersebelahan dengan SI-4202. Dilengkapi whiteboard besar dan koneksi Wi-Fi stabil.',
-     'images/rooms/class.jpg', (SELECT id FROM informasi_tu WHERE email = 'tu.dummy1@example.test')),
+     'images/rooms/class.jpg', (SELECT id FROM informasi_tu WHERE email = 'bagus.prasetyo@example.test')),
     ('SI-LAB1', 'Laboratorium Komputer SI-1', 'departemen', 'Laboratorium', 30,
      'Gedung Departemen Sistem Informasi, Lantai 3',
      'Laboratorium dengan 30 komputer untuk praktikum, pelatihan perangkat lunak, dan ujian berbasis komputer.',
-     'images/rooms/computer-lab.jpg', (SELECT id FROM informasi_tu WHERE email = 'tu.dummy1@example.test')),
+     'images/rooms/computer-lab.jpg', (SELECT id FROM informasi_tu WHERE email = 'dwi.lestari@example.test')),
     ('SI-LAB2', 'Laboratorium Basis Data', 'departemen', 'Laboratorium', 30,
      'Gedung Departemen Sistem Informasi, Lantai 3',
      'Laboratorium untuk praktikum basis data dan analitik data. Komputer sudah terpasang peladen basis data lokal.',
-     'images/rooms/computer-lab.jpg', (SELECT id FROM informasi_tu WHERE email = 'tu.dummy1@example.test')),
+     'images/rooms/computer-lab.jpg', (SELECT id FROM informasi_tu WHERE email = 'hendra.wijaya@example.test')),
     ('SI-RPT', 'Ruang Rapat Departemen SI', 'departemen', 'Ruang Rapat', 15,
      'Gedung Departemen Sistem Informasi, Lantai 2',
      'Ruang rapat kecil dengan meja oval, layar proyektor, dan AC. Nyaman untuk rapat organisasi dan bimbingan.',
-     'images/rooms/blue-class.jpg', (SELECT id FROM informasi_tu WHERE email = 'tu.dummy1@example.test')),
+     'images/rooms/blue-class.jpg', (SELECT id FROM informasi_tu WHERE email = 'maya.puspitasari@example.test')),
     ('IF-1101', 'Ruang Kelas IF-1101', 'departemen', 'Kelas', 60,
      'Gedung Departemen Teknik Informatika, Lantai 1',
      'Ruang kelas luas di lantai dasar, akses mudah, cocok untuk kelas besar dan kuliah tamu.',
-     'images/rooms/class.jpg', (SELECT id FROM informasi_tu WHERE email = 'tu.dummy2@example.test')),
+     'images/rooms/class.jpg', (SELECT id FROM informasi_tu WHERE email = 'fajar.nugroho@example.test')),
 
     -- ---------- SKPB ----------
     ('SKPB-A101', 'Ruang Kelas SKPB A-101', 'skpb', 'Kelas', 50,
      'Gedung SKPB, Lantai 1',
      'Ruang kelas standar dengan proyektor, AC, dan kursi bersusun fleksibel.',
-     'images/rooms/blue-class.jpg', (SELECT id FROM informasi_tu WHERE email = 'tu.dummy2@example.test')),
+     'images/rooms/blue-class.jpg', (SELECT id FROM informasi_tu WHERE email = 'siti.rahmawati@example.test')),
     ('SKPB-A201', 'Ruang Kelas SKPB A-201', 'skpb', 'Kelas', 80,
      'Gedung SKPB, Lantai 2',
      'Ruang kelas besar untuk perkuliahan gabungan, pelatihan, dan workshop.',
-     'images/rooms/class.jpg', (SELECT id FROM informasi_tu WHERE email = 'tu.dummy2@example.test')),
+     'images/rooms/class.jpg', (SELECT id FROM informasi_tu WHERE email = 'agus.setiawan@example.test')),
     ('SKPB-AULA', 'Aula SKPB', 'skpb', 'Aula', 250,
      'Gedung SKPB, Lantai 1',
      'Aula serbaguna dengan panggung, sound system, dan lampu sorot untuk seminar, pelantikan, dan acara besar.',
-     'images/rooms/hall.jpg', (SELECT id FROM informasi_tu WHERE email = 'tu.dummy2@example.test')),
+     'images/rooms/hall.jpg', (SELECT id FROM informasi_tu WHERE email = 'lukman.hakim@example.test')),
     ('SKPB-DISK', 'Ruang Diskusi SKPB', 'skpb', 'Ruang Rapat', 12,
      'Gedung SKPB, Lantai 3',
      'Ruang diskusi kecil untuk belajar kelompok dan rapat tim, tersedia whiteboard dan layar.',
-     'images/rooms/building.jpg', (SELECT id FROM informasi_tu WHERE email = 'tu.dummy2@example.test')),
+     'images/rooms/building.jpg', (SELECT id FROM informasi_tu WHERE email = 'novi.andriani@example.test')),
     ('SKPB-LAB', 'Laboratorium Multimedia SKPB', 'skpb', 'Laboratorium', 35,
      'Gedung SKPB, Lantai 2',
      'Laboratorium multimedia untuk desain, penyuntingan video, dan pelatihan perangkat lunak kreatif.',
-     'images/rooms/computer-lab.jpg', (SELECT id FROM informasi_tu WHERE email = 'tu.dummy2@example.test')),
+     'images/rooms/computer-lab.jpg', (SELECT id FROM informasi_tu WHERE email = 'rizky.firmansyah@example.test')),
     ('SKPB-B101', 'Ruang Seminar SKPB B-101', 'skpb', 'Ruang Seminar', 120,
      'Gedung SKPB, Lantai 1',
      'Ruang seminar bertingkat dengan sound system dan podium, kapasitas sekitar 120 orang.',
-     'images/rooms/building.jpg', (SELECT id FROM informasi_tu WHERE email = 'tu.dummy2@example.test'))
+     'images/rooms/building.jpg', (SELECT id FROM informasi_tu WHERE email = 'wulan.maharani@example.test'))
 ON DUPLICATE KEY UPDATE
     nama_ruangan = VALUES(nama_ruangan),
     kategori     = VALUES(kategori),
@@ -114,6 +125,9 @@ ON DUPLICATE KEY UPDATE
     deskripsi    = VALUES(deskripsi),
     foto_ruangan = VALUES(foto_ruangan),
     id_pic       = VALUES(id_pic);
+
+-- Hapus kontak dummy lama (dibuat DDL). Semua ruangan di atas sudah punya PIC sendiri.
+DELETE FROM informasi_tu WHERE email IN ('tu.dummy1@example.test', 'tu.dummy2@example.test');
 
 -- ---------------------------------------------------------------------
 -- 4. fasilitas_ruangan: daftar fasilitas per ruangan (dipisah koma).

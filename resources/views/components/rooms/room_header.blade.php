@@ -14,13 +14,13 @@
   ];
   $foto    = $ruangan->foto_ruangan ? asset($ruangan->foto_ruangan) : asset('images/rooms/building.jpg');
   $petaUrl = 'https://www.google.com/maps/search/?api=1&query='.urlencode($ruangan->lokasi.' ITS Surabaya');
-  $back  ??= url()->previous();
+  $back  ??= route('rooms');   // cadangan; tombol Back memakai riwayat halaman (js/navigasi.js)
 @endphp
 
 {{-- Tombol back & share (sticky, melayang di atas foto) --}}
 <div class="sticky top-0 z-20 h-0">
   <div class="flex items-center justify-between px-6 pt-14">
-    <a href="{{ $back }}" aria-label="Kembali"
+    <a href="{{ $back }}" data-back aria-label="Kembali"
        class="flex size-8 items-center justify-center rounded-full bg-white text-grey-800 shadow-card">
       <x-icon name="arrow-left" :size="20" />
     </a>

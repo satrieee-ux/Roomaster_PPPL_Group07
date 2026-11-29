@@ -18,9 +18,13 @@
 <body class="bg-grey-200 h-dvh overflow-hidden flex items-center justify-center p-0 md:p-6 font-sans antialiased select-none">
 
     {{-- Bingkai layar HP (390 x 844). Isi yang lebih tinggi bisa di-scroll vertikal. --}}
-    <main class="no-scrollbar w-full max-w-[390px] h-dvh md:h-[844px] bg-grey-50 shadow-2xl rounded-none md:rounded-[40px] overflow-y-auto overflow-x-hidden relative border border-grey-300">
+    <main data-scroll-root class="no-scrollbar w-full max-w-[390px] h-dvh md:h-[844px] bg-grey-50 shadow-2xl rounded-none md:rounded-[40px] overflow-y-auto overflow-x-hidden relative border border-grey-300">
+        <x-pesan_status />
         @yield('content')
     </main>
 
+    <x-popup_info />
+
+    <script src="{{ asset('js/navigasi.js') }}?v={{ filemtime(public_path('js/navigasi.js')) }}"></script>
 </body>
 </html>

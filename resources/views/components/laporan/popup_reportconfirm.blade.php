@@ -6,6 +6,6 @@
   <x-slot:body>Draft your reports before cancelling to continue right where you left off.</x-slot:body>
   <x-slot:actions>
     <x-button type="submit" :form="$formId" name="aksi" value="draft" variant="primary" size="large" class="w-full">Yes</x-button>
-    <x-button :href="$noUrl" variant="outline" size="large" class="w-full">No</x-button>
+    <x-button :href="$noUrl" data-back variant="outline" size="large" class="w-full">No</x-button>
   </x-slot:actions>
 </x-popup>

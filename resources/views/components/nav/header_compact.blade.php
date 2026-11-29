@@ -14,8 +14,8 @@ $avatar ??= $mahasiswa?->foto_profil;
         <x-avatar :src="$avatar" :name="$name" size="size-8" online class="mb-1.5 ml-4" />
     <div class="flex items-center">
       <a href="{{ url($searchUrl) }}" aria-label="Cari" class="flex h-11 w-12 items-center justify-center"><x-icon name="search" :size="24" /></a>
-      <a href="{{ url($chatUrl) }}" aria-label="Chat" class="flex h-11 w-12 items-center justify-center"><x-icon name="message-square" :size="24" /></a>
-      <a href="{{ url($notifUrl) }}" aria-label="Notifikasi" class="flex h-11 w-12 items-center justify-center"><x-icon name="bell" :size="24" /></a>
+      <a href="{{ url($chatUrl) }}" aria-label="Chat" class="relative flex h-11 w-12 items-center justify-center"><x-icon name="message-square" :size="24" /><x-badge_angka :jumlah="\App\Support\Badge::pesan()" /></a>
+      <a href="{{ url($notifUrl) }}" aria-label="Notifikasi" class="relative flex h-11 w-12 items-center justify-center"><x-icon name="bell" :size="24" /><x-badge_angka :jumlah="\App\Support\Badge::notifikasi()" /></a>
     </div>
   </div>
 </header>

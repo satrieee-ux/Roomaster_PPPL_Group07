@@ -6,23 +6,23 @@
 
 @section('content')
 @php
-    // Tab aktif dikirim controller (all | active | pending | history); bawaan 'all'.
+    // Tab aktif dikirim controller (all | approved | pending | active); bawaan 'all'.
     $activeTab = $activeTab ?? 'all';
 
     // Nama tab -> indeks tab untuk komponen tabs.
     $tabNames = [
         'all' => 0,
-        'active' => 1,
+        'approved' => 1,
         'pending' => 2,
-        'history' => 3,
+        'active' => 3,
     ];
 
     // Tiap tab memanggil route filter (PeminjamanController@filterPengajuan).
     $tabs = [
         ['label' => 'All', 'href' => route('bookings')],
-        ['label' => 'Active', 'href' => route('bookings.filter', 'active')],
+        ['label' => 'Approved', 'href' => route('bookings.filter', 'approved')],
         ['label' => 'Pending', 'href' => route('bookings.filter', 'pending')],
-        ['label' => 'History', 'href' => route('bookings.filter', 'history')],
+        ['label' => 'Active', 'href' => route('bookings.filter', 'active')],
     ];
 
     $activeIndex = $tabNames[$activeTab] ?? 0;

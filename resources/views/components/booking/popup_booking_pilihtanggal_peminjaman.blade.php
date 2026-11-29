@@ -84,7 +84,7 @@
       var first = new Date(y, m, 1).getDay();      // hari pertama bulan ini (0 = Minggu)
       var days = new Date(y, m + 1, 0).getDate();  // jumlah hari bulan ini
       var prev = new Date(y, m, 0).getDate();      // jumlah hari bulan sebelumnya
-      var total = Math.ceil((first + days) / 7) * 7; // jumlah kotak, kelipatan 7
+      var total = 6 * 7;                             // selalu 6 baris supaya tinggi popup sama tiap bulan
 
       for (var i = 0; i < total; i++) {
         var d = i - first + 1;                     // nomor tanggal (bisa < 1 atau > days)
