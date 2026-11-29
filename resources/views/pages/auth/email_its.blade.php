@@ -9,7 +9,7 @@
 
   <form action="{{ url('/auth/myits/password') }}" method="GET" class="mt-3 flex flex-col">
     <x-form_field label="Email ITS" name="email" type="email" :value="old('email')" placeholder="nrp@student.its.ac.id" />
-    <a href="#" class="mt-3 text-[14px] leading-5 font-semibold text-[#3B9BEB]">Forgot Password ?</a>
+    <button type="button" data-popup-open="popup-demo" class="mt-3 w-fit text-[14px] leading-5 font-semibold text-[#3B9BEB]">Forgot Password ?</button>
     <x-button type="submit" variant="primary" size="medium" class="mt-5 w-full bg-[#0A91FF]!">Next</x-button>
 
     <x-social_login />

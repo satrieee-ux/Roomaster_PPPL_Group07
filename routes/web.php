@@ -20,7 +20,7 @@ use App\Http\Controllers\UlasanController;
 Route::get('/', [AkunController::class, 'splash'])->name('splash');                        // [tambahan] halaman intro
 
 Route::get('/signup', [AkunController::class, 'showSignup'])->name('signup');
-Route::post('/signup', [AkunController::class, 'register']);
+Route::post('/signup', [AkunController::class, 'register'])->middleware('throttle:daftar');
 
 Route::get('/login', [AkunController::class, 'showLogin'])->name('login');
 Route::post('/login', [AkunController::class, 'login']);                                   // [tambahan] login testing username
@@ -29,12 +29,15 @@ Route::post('/login', [AkunController::class, 'login']);                        
 Route::get('/auth/myits', [AkunController::class, 'redirectToMyITS'])->name('myits');
 Route::get('/auth/myits/email', [AkunController::class, 'showEmailITS'])->name('myits.email');          // [tambahan] halaman MyITS
 Route::get('/auth/myits/password', [AkunController::class, 'showPasswordITS'])->name('myits.password'); // [tambahan] halaman MyITS
-Route::post('/auth/myits/callback', [AkunController::class, 'handleMyITSCallback'])->name('myits.callback');
+Route::post('/auth/myits/callback', [AkunController::class, 'handleMyITSCallback'])->middleware('throttle:myits')->name('myits.callback');
 
 Route::post('/logout', [AkunController::class, 'logout'])->name('logout');               // [tambahan]
 
 // ---------- Halaman yang wajib login ----------
 Route::middleware('auth')->group(function () {
+
+    // [tambahan] Profil mahasiswa (halaman statis)
+    Route::get('/profile', [AkunController::class, 'showProfil'])->name('profile');
 
     // Menu utama
     Route::get('/home', [AkunController::class, 'showHome'])->name('home');
@@ -65,6 +68,10 @@ Route::middleware('auth')->group(function () {
 // Semua halaman wajib login. Route literal ditulis SEBELUM route {id}.
 // =====================================================================
 Route::middleware('auth')->group(function () {
+    // Chat ke PIC TU (simulasi, tanpa balasan). Ditulis sebelum /chat/{id}.
+    Route::get('/chat/tu/{idTu}', [ChatController::class, 'showTu'])->whereNumber('idTu')->name('chat.tu.show');
+    Route::post('/chat/tu/{idTu}', [PesanController::class, 'addMessageTu'])->whereNumber('idTu')->name('chat.tu.send');
+
     // LaporanController
     Route::get('/qreporting', [LaporanController::class, 'scan'])->name('qreporting');
     Route::get('/qreporting/report', [LaporanController::class, 'create'])->name('report.create');
@@ -95,9 +102,11 @@ Route::middleware('auth')->group(function () {
     // UC-07 (Thalia): daftar dan filter pengajuan
     Route::get('/bookings', [PeminjamanController::class, 'daftarPengajuan'])->name('bookings');
     Route::get('/bookings/{kategori}', [PeminjamanController::class, 'filterPengajuan'])
-        ->whereIn('kategori', ['active', 'pending', 'history'])->name('bookings.filter');
+        ->whereIn('kategori', ['approved', 'pending', 'active'])->name('bookings.filter');
+    Route::redirect('/bookings/history', '/bookings');   // tab lama
     // UC-06 (Thalia): booking summary dan riwayat aktivitas
     Route::get('/bookings/{id}', [PeminjamanController::class, 'riwayat'])->whereNumber('id')->name('bookings.summary');
+    Route::delete('/bookings/{id}/draft', [PeminjamanController::class, 'hapusDraftPeminjaman'])->whereNumber('id')->name('bookings.draft.destroy'); // [tambahan]
 
     // UC-08 (Thoriq): form, kalender, ketersediaan. {id} = id ruangan
     Route::get('/booking/{id}', [PeminjamanController::class, 'isiFormulir'])->whereNumber('id')->name('booking.form');        // [tambahan]
@@ -122,6 +131,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/checkin/{id}', [PeminjamanController::class, 'updateRoomState'])->defaults('aksi', 'checkin')->whereNumber('id')->name('checkin.store');
     Route::get('/checkout/{id}', [PeminjamanController::class, 'halamanRoomState'])->defaults('aksi', 'checkout')->whereNumber('id')->name('checkout');         // [tambahan]
     Route::post('/checkout/{id}', [PeminjamanController::class, 'updateRoomState'])->defaults('aksi', 'checkout')->whereNumber('id')->name('checkout.store');
+
+    Route::get('/checkin/{id}/berhasil', [PeminjamanController::class, 'berhasilRoomState'])->defaults('aksi', 'checkin')->whereNumber('id')->name('checkin.success');     // [tambahan]
+    Route::get('/checkout/{id}/berhasil', [PeminjamanController::class, 'berhasilRoomState'])->defaults('aksi', 'checkout')->whereNumber('id')->name('checkout.success');  // [tambahan]
 
     // UC-14 (Thalia): ulasan, hanya setelah booking selesai
     Route::post('/bookings/{id}/ulasan', [UlasanController::class, 'addReview'])->whereNumber('id')->name('ulasan.store');

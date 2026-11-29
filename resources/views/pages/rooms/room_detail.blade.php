@@ -53,7 +53,7 @@
               <span class="text-[10px] leading-[14px] font-medium text-grey-500">Response Time: {{ $pic->teksRespon() }}</span>
             </div>
           </div>
-          <a href="{{ url('/chat') }}" aria-label="Chat CS"
+          <a href="{{ $ruangan->pic ? route('chat.tu.show', $ruangan->pic->id) : route('chat') }}" aria-label="Chat CS"
              class="flex size-10 shrink-0 items-center justify-center rounded-full bg-grey-100 text-primary-500">
             <x-icon name="message-square" :size="20" />
           </a>

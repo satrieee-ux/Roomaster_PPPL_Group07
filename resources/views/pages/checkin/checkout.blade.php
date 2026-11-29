@@ -24,7 +24,7 @@
 
     <x-header_topappbar
         title="Check-Out"
-        :back="route('home')"
+        :back="route('bookings')"
         :showHome="false"
     />
 
@@ -33,7 +33,6 @@
         id="checkout-form"
         method="POST"
         action="{{ $checkoutSubmitUrl ?? '#' }}"
-        enctype="multipart/form-data"
         class="flex flex-1 flex-col"
     >
         @csrf
@@ -116,6 +115,8 @@
 
         </main>
     </form>
+
+    <x-form_error name="checkout" class="px-6 text-center" />
 
     {{-- Tombol membuka popup konfirmasi --}}
     <div class="sticky bottom-0 z-30 bg-grey-100 px-6 pb-5">

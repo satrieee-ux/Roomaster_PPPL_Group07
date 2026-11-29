@@ -9,6 +9,7 @@ namespace App\Http\Controllers;
 use App\Models\DokumenPeminjaman;
 use App\Models\Peminjaman;
 use App\Models\Ruangan;
+use App\Support\StatusPeminjaman;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -20,11 +21,12 @@ use Illuminate\Validation\ValidationException;
 class PeminjamanController extends Controller
 {
     // Tab di halaman Your Bookings -> status peminjaman (DDL).
-    // [TIM] Asumsi: draft dan revisi masuk tab Pending; ditolak dan dibatalkan masuk History.
+    // Tab mengikuti ScreenList: All | Approved | Pending | Active. Draft dan revisi masuk Pending;
+    // selesai, ditolak, dan dibatalkan hanya tampil di All.
     private const KATEGORI_STATUS = [
-        'active'  => ['disetujui', 'berlangsung'],
-        'pending' => ['draft', 'pending', 'revisi'],
-        'history' => ['ditolak', 'selesai', 'dibatalkan'],
+        'approved' => ['disetujui'],
+        'pending'  => ['draft', 'pending', 'revisi'],
+        'active'   => ['berlangsung'],
     ];
 
     // UC-07 (Thalia) -> pages.daftar_bookings
@@ -34,7 +36,7 @@ class PeminjamanController extends Controller
         return $this->tampilkanDaftar('all');
     }
 
-    // UC-07 (Thalia): kategori = active | pending | history (kunci KATEGORI_STATUS).
+    // UC-07 (Thalia): kategori = approved | pending | active (kunci KATEGORI_STATUS).
     public function filterPengajuan(string $kategori)
     {
         return $this->tampilkanDaftar($kategori);
@@ -68,10 +70,12 @@ class PeminjamanController extends Controller
             'status'      => $b->status,
             'isUpcoming'  => (bool) $b->is_upcoming,
             'href'        => route('bookings.summary', $b->id),
-            // Tombol utama: Check-In (upcoming) atau Continue (draft, kembali ke form ruangan itu)
-            'primaryHref' => $b->status === 'draft'
-                ? route('booking.form', ['id' => $b->id_ruangan, 'lanjut' => 1])
-                : route('checkin', $b->id),
+            // Tombol utama: Check-In (upcoming), Check-Out (berlangsung), atau Continue (draft)
+            'primaryHref' => match ($b->status) {
+                'draft'       => route('booking.form', ['id' => $b->id_ruangan, 'lanjut' => 1]),
+                'berlangsung' => route('checkout', $b->id),
+                default       => route('checkin', $b->id),
+            },
         ])->all();
 
         return view('pages.booking.daftar_bookings', [
@@ -80,8 +84,63 @@ class PeminjamanController extends Controller
         ]);
     }
 
-        // UC-06 (Thalia) -> pages.booking_summary
-    public function riwayat(int $id) {}
+    // UC-06 (Thalia) -> pages.booking_summary. {id} = id peminjaman milik user.
+    public function riwayat(int $id)
+    {
+        $p = $this->peminjamanSaya($id);
+        $ruangan = Ruangan::with('fasilitas')->findOrFail($p->id_ruangan);
+        $tampil = DB::table('v_peminjaman_tampil')->where('id', $p->id)->first();
+
+        return view('pages.booking.booking_summary', [
+            'booking' => $this->dataRingkasan($p, $ruangan) + [
+                'id'         => $p->id,
+                'status'     => $p->status,
+                'isUpcoming' => (bool) $tampil->is_upcoming,
+                'updated'    => Carbon::parse($p->updated_at)->diffForHumans(),
+            ],
+            'riwayat'     => DB::table('riwayat_peminjaman')->where('id_peminjaman', $p->id)
+                ->orderBy('waktu')->orderBy('id')->get(),
+            'sudahDiulas' => DB::table('ulasan_peminjaman')->where('id_peminjaman', $p->id)->exists(),
+            'ruanganId'   => $p->id_ruangan,
+        ]);
+    }
+
+    // Tombol hapus pada kartu draft: buang draft beserta file dokumennya.
+    public function hapusDraftPeminjaman(int $id)
+    {
+        $p = $this->peminjamanSaya($id);
+        abort_if($p->status !== 'draft', 403, 'Hanya draft yang dapat dihapus.');
+        $this->hapusDraft($p);
+
+        return redirect()->route('bookings')->with('status', 'Draft dihapus.');
+    }
+
+    // Peminjaman milik user yang login. Milik orang lain = 404.
+    private function peminjamanSaya(int $id): Peminjaman
+    {
+        return Peminjaman::where('id', $id)->where('id_mahasiswa', $this->idMahasiswa())->firstOrFail();
+    }
+
+    // Isi kartu ringkasan, dipakai UC-06 dan UC-11.
+    private function dataRingkasan(Peminjaman $p, Ruangan $ruangan): array
+    {
+        return [
+            'code'          => str_pad($p->id, 6, '0', STR_PAD_LEFT),
+            'room'          => $ruangan->nama_ruangan ?: $ruangan->kode_ruangan,
+            'location'      => $ruangan->lokasi,
+            'capacity'      => $ruangan->kapasitas.' Orang',
+            'facilities'    => $ruangan->fasilitas->map(fn ($f) => ['icon' => $f->ikon(), 'label' => $f->nama_fasilitas])->all(),
+            'date'          => Carbon::parse($p->tanggal_pakai)->format('d F Y'),
+            'time'          => substr($p->waktu_mulai, 0, 5).' - '.substr($p->waktu_selesai, 0, 5).' WIB',
+            'activity_name' => $p->nama_kegiatan,
+            'description'   => $p->tujuan,
+            'documents'     => $p->dokumen()->get()->sortBy('jenis_dokumen')->values()->map(fn ($d) => [
+                'nama_berkas'   => $d->nama_berkas,
+                'ukuran_berkas' => $d->ukuran_berkas,
+                'status'        => $d->status,
+            ])->all(),
+        ];
+    }
 
     // =====================================================================
     // Alur booking UC-08 s.d. UC-11. Di route sebelum pengajuan dikirim, {id} = id RUANGAN.
@@ -395,7 +454,7 @@ class PeminjamanController extends Controller
             return redirect()->route('booking.form', $id);
         }
 
-        $dokumen = $draft->dokumen()->get()->sortBy('jenis_dokumen')->values();
+        $dokumen = $draft->dokumen()->get();
         if ($dokumen->pluck('jenis_dokumen')->unique()->count() < count(self::JENIS_DOKUMEN)) {
             return redirect()->route('booking.dokumen', $id)
                 ->withErrors(['surat_kegiatan' => 'Lengkapi dokumen KTM/KTP dan Surat Peminjaman terlebih dulu.']);
@@ -403,22 +462,7 @@ class PeminjamanController extends Controller
 
         return view('pages.booking.booking_ringkasanpeminjaman', [
             'id'      => $id,
-            'booking' => [
-                'code'          => str_pad($draft->id, 6, '0', STR_PAD_LEFT),
-                'room'          => $ruangan->nama_ruangan ?: $ruangan->kode_ruangan,
-                'location'      => $ruangan->lokasi,
-                'capacity'      => $ruangan->kapasitas.' Orang',
-                'facilities'    => $ruangan->fasilitas->map(fn ($f) => ['icon' => $f->ikon(), 'label' => $f->nama_fasilitas])->all(),
-                'date'          => Carbon::parse($draft->tanggal_pakai)->format('d F Y'),
-                'time'          => substr($draft->waktu_mulai, 0, 5).' - '.substr($draft->waktu_selesai, 0, 5).' WIB',
-                'activity_name' => $draft->nama_kegiatan,
-                'description'   => $draft->tujuan,
-                'documents'     => $dokumen->map(fn ($d) => [
-                    'nama_berkas'   => $d->nama_berkas,
-                    'ukuran_berkas' => $d->ukuran_berkas,
-                    'status'        => $d->status,
-                ])->all(),
-            ],
+            'booking' => $this->dataRingkasan($draft, $ruangan),
         ]);
     }
 
@@ -429,7 +473,17 @@ class PeminjamanController extends Controller
         Ruangan::findOrFail($id);
         $draft = $this->draftSaya($id);
         if (! $draft) {
-            return redirect()->route('booking.form', $id);
+            // Kiriman kedua dari klik ganda: pengajuan sudah terkirim, tampilkan halaman berhasil (SR-03).
+            $baru = Peminjaman::where('id_mahasiswa', $this->idMahasiswa())
+                ->where('id_ruangan', $id)
+                ->whereIn('status', ['pending', 'disetujui'])
+                ->where('tanggal_pengajuan', '>=', now()->subMinute())
+                ->latest('tanggal_pengajuan')
+                ->first();
+
+            return $baru
+                ? redirect()->route('booking.berhasil', $baru->id)
+                : redirect()->route('booking.form', $id);
         }
 
         $jumlahJenis = $draft->dokumen()->distinct()->count('jenis_dokumen');
@@ -475,6 +529,84 @@ class PeminjamanController extends Controller
 
     // UC-12 Check-In (Thoriq) dan UC-13 Check-Out (Thalia)
     // $aksi = 'checkin' | 'checkout' -> pages.checkin / checkout / berhasilcheckin / berhasilcheckout
-    public function halamanRoomState(int $id, string $aksi) {}
-    public function updateRoomState(Request $request, int $id, string $aksi) {}
+    public function halamanRoomState(int $id, string $aksi)
+    {
+        $this->peminjamanSaya($id);   // 404 bila bukan milik user
+        $booking = DB::table('v_peminjaman_tampil')->where('id', $id)->first();
+
+        if ($aksi === 'checkin') {
+            if ($booking->status === 'berlangsung') {
+                return redirect()->route('checkout', $id);
+            }
+            if ($booking->status !== 'disetujui') {
+                return redirect()->route('bookings.summary', $id);
+            }
+
+            return view('pages.checkin.checkin', [
+                'booking'     => $booking,
+                'bisaCheckin' => StatusPeminjaman::bisaCheckin($booking),
+            ]);
+        }
+
+        if ($booking->status !== 'berlangsung') {
+            return redirect()->route('bookings.summary', $id);
+        }
+
+        return view('pages.checkin.checkout', ['booking' => $booking]);
+    }
+
+    // Foto, catatan, dan checklist tidak disimpan (aturan DDL). Trigger menulis riwayat dan notifikasi.
+    public function updateRoomState(Request $request, int $id, string $aksi)
+    {
+        $p = $this->peminjamanSaya($id);
+        [$asal, $tujuan, $kolomWaktu] = $aksi === 'checkin'
+            ? ['disetujui', 'berlangsung', 'waktu_checkin']
+            : ['berlangsung', 'selesai', 'waktu_checkout'];
+
+        // Kiriman ulang (klik ganda): aksi sudah berhasil.
+        if ($p->status === $tujuan) {
+            return redirect()->route($aksi.'.success', $id);
+        }
+
+        if ($p->status !== $asal) {
+            return redirect()->route('bookings.summary', $id);
+        }
+
+        if ($aksi === 'checkin') {
+            $baris = DB::table('v_peminjaman_tampil')->where('id', $id)->first();
+            if (! StatusPeminjaman::bisaCheckin($baris)) {
+                return redirect()->route('checkin', $id)->withErrors([
+                    'checkin' => 'Check-in hanya dibuka 1 jam sebelum mulai sampai 15 menit setelah mulai.',
+                ]);
+            }
+        }
+
+        try {
+            Peminjaman::where('id', $id)->where('status', $asal)
+                ->update(['status' => $tujuan, $kolomWaktu => now()]);
+        } catch (QueryException $e) {
+            return redirect()->route($aksi, $id)->withErrors([$aksi => $e->errorInfo[2] ?? 'Gagal memperbarui status.']);
+        }
+
+        return redirect()->route($aksi.'.success', $id);
+    }
+
+    // Halaman berhasil check-in / check-out.
+    public function berhasilRoomState(int $id, string $aksi)
+    {
+        $p = $this->peminjamanSaya($id);
+
+        if ($aksi === 'checkin') {
+            abort_if($p->status !== 'berlangsung', 404);
+
+            return view('pages.checkin.berhasilcheckin');
+        }
+
+        abort_if($p->status !== 'selesai', 404);
+
+        return view('pages.checkin.berhasilcheckout', [
+            'id'          => $p->id,
+            'sudahDiulas' => DB::table('ulasan_peminjaman')->where('id_peminjaman', $p->id)->exists(),
+        ]);
+    }
 }

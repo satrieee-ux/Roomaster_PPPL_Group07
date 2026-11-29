@@ -10,6 +10,7 @@
     'updated' => null,
     'circle' => false,
     'isUpcoming' => false,
+    'label' => null,   // ganti teks status, mis. 'Resolved' untuk laporan selesai
 ])
 
 @php
@@ -88,13 +89,15 @@
         $status === 'disetujui' && $isUpcoming
     ) ? 'upcoming' : $status;
 
-    [$label, $cls, $muted, $icon] = $map[$displayStatus]
+    [$labelBawaan, $cls, $muted, $icon] = $map[$displayStatus]
         ?? [
             ucfirst(str_replace('_', ' ', $displayStatus)),
             'bg-primary-50 text-primary-500',
             'text-primary-500/70',
             'alert-circle',
         ];
+
+    $label ??= $labelBawaan;
 @endphp
 
 @if($circle)

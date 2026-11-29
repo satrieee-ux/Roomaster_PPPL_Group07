@@ -6,10 +6,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\KirimSekali;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class LaporanController extends Controller
@@ -27,6 +29,9 @@ class LaporanController extends Controller
         'furnitur' => 'armchair', 'jaringan' => 'wifi', 'kebersihan' => 'alert-circle', 'lainnya' => 'alert-circle',
     ];
 
+    private const MAKS_BUKTI = 10;          // jumlah file bukti per laporan
+    private const MAKS_BUKTI_KB = 20480;    // ukuran per file (20 MB)
+
     // ASSUMPTION: model auth profil_pengguna punya kolom id_mahasiswa.
     // Kalau login hanya menyimpan id di session, ganti dengan (int) session('id_mahasiswa').
     private function mahasiswaId(): int
@@ -39,18 +44,23 @@ class LaporanController extends Controller
     public function scan()
     {
         // Simulasi hasil scan: pakai kode ruangan pertama di data dummy
-        $kodeDemo = DB::table('data_ruangan')->orderBy('id')->value('kode_ruangan');
+        $daftarKode = DB::table('data_ruangan')->orderBy('id')->pluck('kode_ruangan')->all();
+        $kodeDemo = $daftarKode[0] ?? '';
 
-        return view('pages.laporan.Qreporting', compact('kodeDemo'));
+        return view('pages.laporan.Qreporting', compact('kodeDemo', 'daftarKode'));
     }
 
     // UC-19: form laporan. ?kode=SI-4202 (hasil scan) | ?draft=ID (lanjut draft)
     public function create(Request $request)
     {
         $draft = null;
-        if ($request->filled('draft')) {
+        // Hanya teks yang diterima; bentuk lain (mis. ?kode[]=x) dianggap kosong.
+        $idDraft = is_string($request->query('draft')) ? $request->query('draft') : '';
+        $kode = is_string($request->query('kode')) ? $request->query('kode') : '';
+
+        if (ctype_digit($idDraft)) {
             $draft = DB::table('laporan_kerusakan')
-                ->where('id', $request->query('draft'))
+                ->where('id', $idDraft)
                 ->where('id_mahasiswa', $this->mahasiswaId())
                 ->where('status', 'draft')
                 ->first();
@@ -58,7 +68,7 @@ class LaporanController extends Controller
 
         $ruangan = DB::table('data_ruangan')
             ->when($draft, fn ($q) => $q->where('id', $draft->id_ruangan))
-            ->when(! $draft, fn ($q) => $q->where('kode_ruangan', $request->query('kode')))
+            ->when(! $draft, fn ($q) => $q->where('kode_ruangan', $kode))
             ->first();
 
         abort_if(! $ruangan, 404, 'Ruangan tidak ditemukan.');
@@ -77,65 +87,164 @@ class LaporanController extends Controller
             ['value' => 'furnitur',     'label' => 'Desk/Seating',     'icon' => 'armchair'],
         ];
 
-        return view('pages.laporan.laporkerusakan', compact('location', 'categories', 'draft'));
+        // Bukti yang sudah tersimpan pada draft ini (ditampilkan lagi sebagai preview).
+        $bukti = $draft
+            ? DB::table('bukti_laporan')->where('id_laporan', $draft->id)->orderBy('id')->get()
+                ->map(fn ($b) => [
+                    'id'     => $b->id,
+                    'url'    => asset('storage/'.$b->path_berkas),
+                    'jenis'  => $b->jenis_media,
+                    'nama'   => $b->nama_berkas,
+                    'ukuran' => $b->ukuran_berkas,
+                ])->all()
+            : [];
+
+        return view('pages.laporan.laporkerusakan', compact('location', 'categories', 'draft', 'bukti') + [
+            'batas' => $this->batasUnggah(),
+        ]);
     }
 
-    // UC-19: simpan laporan. aksi=draft -> status draft, aksi=kirim -> status pending
+    // Batas unggah efektif: aturan aplikasi dibatasi lagi oleh php.ini.
+    private function batasUnggah(): array
+    {
+        $byte = function (string $nilai): int {
+            $angka = (int) $nilai;
+
+            return match (strtoupper(substr(trim($nilai), -1))) {
+                'G' => $angka * 1073741824,
+                'M' => $angka * 1048576,
+                'K' => $angka * 1024,
+                default => $angka,
+            };
+        };
+        $perFile = $byte((string) ini_get('upload_max_filesize'));
+        $total = $byte((string) ini_get('post_max_size'));
+
+        return [
+            'jumlah'  => min(self::MAKS_BUKTI, (int) ini_get('max_file_uploads') ?: self::MAKS_BUKTI),
+            'perFile' => min(self::MAKS_BUKTI_KB * 1024, $perFile ?: PHP_INT_MAX),
+            // sisakan ruang untuk isian teks; 0 = tidak dibatasi
+            'total'   => $total > 0 ? max(0, $total - 262144) : 0,
+        ];
+    }
+
+    // UC-19: simpan laporan. aksi=draft -> status draft, aksi=kirim -> status pending.
+    // Draft boleh belum lengkap; saat dikirim semua isian wajib.
     public function simpanLaporan(Request $request)
     {
+        $wajib = $request->input('aksi') === 'kirim' ? 'required' : 'nullable';
+
         $data = $request->validate([
             'aksi'               => ['required', Rule::in(['draft', 'kirim'])],
             'id_draft'           => ['nullable', 'integer'],
             'id_ruangan'         => ['required', 'exists:data_ruangan,id'],
-            'judul'              => ['required', 'string', 'max:150'],
-            'kategori_kerusakan' => ['required', Rule::in(array_keys(self::KATEGORI))],
-            'deskripsi_masalah'  => ['required', 'string'],
-            'bukti.*'            => ['file', 'mimes:jpg,jpeg,png,webp,mp4,mov', 'max:20480'],
+            'judul'              => [$wajib, 'string', 'max:150'],
+            'kategori_kerusakan' => [$wajib, Rule::in(array_keys(self::KATEGORI))],
+            'deskripsi_masalah'  => [$wajib, 'string'],
+            'bukti'              => ['nullable', 'array', 'max:'.self::MAKS_BUKTI],
+            'bukti.*'            => ['file', 'mimes:jpg,jpeg,png,webp,mp4,mov', 'max:'.self::MAKS_BUKTI_KB],
+            'hapus_bukti'        => ['nullable', 'array'],
+            'hapus_bukti.*'      => ['integer'],
+        ], [
+            'judul.required'              => 'Judul laporan wajib diisi.',
+            'judul.max'                   => 'Judul maksimal :max karakter.',
+            'kategori_kerusakan.required' => 'Pilih satu kategori.',
+            'deskripsi_masalah.required'  => 'Deskripsi masalah wajib diisi.',
+            'bukti.max'                   => 'Maksimal :max file bukti.',
+            'bukti.*.mimes'               => 'Bukti harus berupa JPG, PNG, WEBP, MP4, atau MOV.',
+            'bukti.*.max'                 => 'Ukuran tiap file bukti maksimal 20 MB.',
+            'bukti.*.uploaded'            => 'File gagal diunggah. Ukurannya mungkin melebihi batas upload server.',
         ]);
 
-        $id = DB::transaction(function () use ($data, $request) {
-            $payload = [
-                'id_ruangan'         => $data['id_ruangan'],
-                'id_mahasiswa'       => $this->mahasiswaId(),
-                'judul'              => $data['judul'],
-                'kategori_kerusakan' => $data['kategori_kerusakan'],
-                'deskripsi_masalah'  => $data['deskripsi_masalah'],
-                'tanggal_lapor'      => now()->toDateString(),
-                'status'             => $data['aksi'] === 'draft' ? 'draft' : 'pending',
-                'updated_at'         => now(),
-            ];
+        // Form yang sama terkirim dua kali: jangan simpan lagi.
+        if (! KirimSekali::klaim($request)) {
+            $tersimpan = KirimSekali::hasil($request);
 
-            // Lanjut draft -> update baris lama, bukan buat baris baru
-            $draft = ! empty($data['id_draft'])
-                ? DB::table('laporan_kerusakan')
-                    ->where('id', $data['id_draft'])
-                    ->where('id_mahasiswa', $this->mahasiswaId())
-                    ->where('status', 'draft')
-                    ->first()
-                : null;
+            return $tersimpan && $data['aksi'] === 'kirim'
+                ? redirect()->route('report.submitted', $tersimpan)
+                : redirect()->route('report.history');
+        }
 
-            if ($draft) {
-                DB::table('laporan_kerusakan')->where('id', $draft->id)->update($payload);
-                $id = $draft->id;
-            } else {
-                $id = DB::table('laporan_kerusakan')->insertGetId($payload + ['created_at' => now()]);
-            }
+        // Lanjut draft -> update baris lama, bukan buat baris baru
+        $draft = ! empty($data['id_draft'])
+            ? DB::table('laporan_kerusakan')
+                ->where('id', $data['id_draft'])
+                ->where('id_mahasiswa', $this->mahasiswaId())
+                ->where('status', 'draft')
+                ->first()
+            : null;
 
-            foreach ($request->file('bukti', []) as $file) {
-                DB::table('bukti_laporan')->insert([
-                    'id_laporan'    => $id,
-                    // ASSUMPTION: nilai ENUM jenis_media = 'foto' | 'video'
-                    'jenis_media'   => str_starts_with($file->getMimeType(), 'video') ? 'video' : 'foto',
-                    'nama_berkas'   => $file->getClientOriginalName(),
-                    'path_berkas'   => $file->store('bukti_laporan', 'public'),
-                    'ukuran_berkas' => $file->getSize(),
-                    'created_at'    => now(),
-                    'updated_at'    => now(),
-                ]);
-            }
+        // Kiriman ulang draft yang sudah terkirim (klik ganda)
+        if (! $draft && ! empty($data['id_draft'])) {
+            return redirect()->route('report.history');
+        }
 
-            return $id;
-        });
+        $hapus = $draft
+            ? DB::table('bukti_laporan')->where('id_laporan', $draft->id)
+                ->whereIn('id', $data['hapus_bukti'] ?? [])->get()
+            : collect();
+        $tersisa = $draft ? DB::table('bukti_laporan')->where('id_laporan', $draft->id)->count() - $hapus->count() : 0;
+
+        if ($tersisa + count($request->file('bukti', [])) > self::MAKS_BUKTI) {
+            KirimSekali::lepas($request);
+
+            return back()->withInput()->withErrors(['bukti' => 'Maksimal '.self::MAKS_BUKTI.' file bukti.']);
+        }
+
+        try {
+            $id = DB::transaction(function () use ($data, $request, $draft, $hapus) {
+                $payload = [
+                    'id_ruangan'         => $data['id_ruangan'],
+                    'id_mahasiswa'       => $this->mahasiswaId(),
+                    // judul dan deskripsi NOT NULL: draft kosong disimpan sebagai teks kosong
+                    'judul'              => $data['judul'] ?? '',
+                    'kategori_kerusakan' => $data['kategori_kerusakan'] ?? null,
+                    'deskripsi_masalah'  => $data['deskripsi_masalah'] ?? '',
+                    'tanggal_lapor'      => now(),
+                    'updated_at'         => now(),
+                ];
+                $status = $data['aksi'] === 'draft' ? 'draft' : 'pending';
+
+                if ($draft) {
+                    DB::table('laporan_kerusakan')->where('id', $draft->id)->update($payload);
+                    $id = $draft->id;
+                } else {
+                    $id = DB::table('laporan_kerusakan')
+                        ->insertGetId($payload + ['status' => $status, 'created_at' => now()]);
+                }
+
+                if ($hapus->isNotEmpty()) {
+                    DB::table('bukti_laporan')->whereIn('id', $hapus->pluck('id'))->delete();
+                }
+
+                foreach ($request->file('bukti', []) as $file) {
+                    DB::table('bukti_laporan')->insert([
+                        'id_laporan'    => $id,
+                        // ASSUMPTION: nilai ENUM jenis_media = 'foto' | 'video'
+                        'jenis_media'   => str_starts_with($file->getMimeType(), 'video') ? 'video' : 'foto',
+                        'nama_berkas'   => $file->getClientOriginalName(),
+                        'path_berkas'   => $file->store('bukti_laporan', 'public'),
+                        'ukuran_berkas' => $file->getSize(),
+                        'created_at'    => now(),
+                        'updated_at'    => now(),
+                    ]);
+                }
+
+                // Draft yang dikirim: status diubah paling akhir (trigger menulis notifikasi).
+                if ($draft && $status === 'pending') {
+                    DB::table('laporan_kerusakan')->where('id', $id)->update(['status' => 'pending']);
+                }
+
+                return $id;
+            });
+        } catch (\Throwable $e) {
+            KirimSekali::lepas($request);   // gagal: boleh dikirim ulang
+            throw $e;
+        }
+        KirimSekali::selesai($request, (int) $id);
+
+        // File lama dibuang setelah database berhasil diperbarui.
+        Storage::disk('public')->delete($hapus->pluck('path_berkas')->all());
 
         return $data['aksi'] === 'draft'
             ? redirect()->route('report.history')
@@ -170,9 +279,9 @@ class LaporanController extends Controller
         // Upload user => storage/app/public (guide 3.7)
         $evidence = DB::table('bukti_laporan')
             ->where('id_laporan', $id)
-            ->where('jenis_media', '!=', 'video')
-            ->pluck('path_berkas')
-            ->map(fn ($p) => asset('storage/' . $p))
+            ->orderBy('id')
+            ->get(['path_berkas', 'jenis_media'])
+            ->map(fn ($b) => ['url' => asset('storage/'.$b->path_berkas), 'jenis' => $b->jenis_media])
             ->all();
 
         $report = [
@@ -183,8 +292,8 @@ class LaporanController extends Controller
             'room'        => $l->kode_ruangan,
             'location'    => $l->lokasi,
             'date'        => Carbon::parse($l->tanggal_lapor)->translatedFormat('j F Y'),
-            'category'    => self::KATEGORI[$l->kategori_kerusakan] ?? 'Others',   // SATU chip
-            'category_icon' => self::IKON[$l->kategori_kerusakan] ?? 'alert-circle',
+            'category'    => self::KATEGORI[$l->kategori_kerusakan ?? ''] ?? '-',   // SATU chip ('-' = draft belum memilih)
+            'category_icon' => self::IKON[$l->kategori_kerusakan ?? ''] ?? 'alert-circle',
             'description' => $l->deskripsi_masalah,
             'evidence'    => $evidence,
         ];

@@ -4,7 +4,7 @@
 @props(['name', 'preview' => '', 'time' => '', 'unread' => 0, 'href' => '#', 'avatar' => null])
 
 <a href="{{ $href }}" {{ $attributes->class(['flex items-center gap-3 rounded-xl bg-grey-100 px-4 py-3 shadow-card']) }}>
-  < <x-avatar :src="$avatar" :name="$name" size="size-12" online />
+  <x-avatar :src="$avatar" :name="$name" size="size-12" online />
 
   <div class="flex min-w-0 flex-1 flex-col">
     <span class="truncate text-[16px] leading-6 font-semibold text-grey-800">{{ $name }}</span>

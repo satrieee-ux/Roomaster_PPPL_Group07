@@ -232,7 +232,9 @@ BEGIN
     SET v_status  = (SELECT status FROM peminjaman WHERE id = NEW.id_peminjaman);
     SET v_selesai = (SELECT TIMESTAMP(tanggal_pakai, waktu_selesai) FROM peminjaman WHERE id = NEW.id_peminjaman);
 
-    IF v_status IS NOT NULL AND (v_status NOT IN ('disetujui','berlangsung','selesai') OR NOW() < v_selesai) THEN
+    -- 'selesai' (sudah check-out, walau lebih awal) boleh langsung diulas.
+    IF v_status IS NOT NULL AND v_status <> 'selesai'
+       AND (v_status NOT IN ('disetujui','berlangsung') OR NOW() < v_selesai) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Ulasan hanya dapat dibuat setelah waktu peminjaman selesai.';
     END IF;
@@ -291,12 +293,8 @@ BEGIN
     SET v_nama  = (SELECT nama FROM mahasiswa_its WHERE id = NEW.id_pengirim);
     SET v_judul = LEFT(CONCAT('Pesan baru dari ', v_nama), 100);
 
-    -- Satu notifikasi belum dibaca per pengirim, supaya tidak membanjiri daftar notifikasi.
-    IF v_penerima IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM notifikasi n
-         WHERE n.id_mahasiswa = v_penerima AND n.kategori = 'pesan'
-           AND n.sudah_dibaca = 0 AND n.judul = v_judul
-    ) THEN
+    -- Satu notifikasi untuk setiap pesan baru (BUG-003).
+    IF v_penerima IS NOT NULL THEN
         INSERT INTO notifikasi (id_mahasiswa, judul, isi, kategori)
         VALUES (v_penerima, v_judul, LEFT(NEW.isi_pesan, 255), 'pesan');
     END IF;

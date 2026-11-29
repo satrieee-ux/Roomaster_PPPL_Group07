@@ -14,7 +14,7 @@
 
 <div class="flex min-h-full flex-col bg-grey-100">
   <x-room_header :ruangan="$ruangan" :rataRating="$rataRating" :jumlahUlasan="$jumlahUlasan"
-                 :tersedia="$tersedia" :active="1" :back="route('rooms.detail', ['id' => $ruangan->id])" />
+                 :tersedia="$tersedia" :active="1" />
 
   <main class="flex flex-1 flex-col gap-6 pb-8 pt-5">
 
@@ -26,7 +26,7 @@
       @else
         <div class="no-scrollbar -mb-4 flex gap-2 overflow-x-auto px-6 pb-4">
           @foreach($topReviews as $review)
-            <x-card_review class="w-[240px] shrink-0"
+            <x-card_review class="w-[240px] shrink-0" :ringkas="true"
               :name="data_get($review, 'nama_pengulas', '')"
               :date="$tanggal(data_get($review, 'tanggal_ulasan'))"
               :rating="data_get($review, 'rating', 0)"

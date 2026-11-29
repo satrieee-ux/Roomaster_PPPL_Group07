@@ -46,7 +46,7 @@
         <input
             type="hidden"
             name="rating"
-            value="0"
+            value="{{ old('rating', 0) }}"
         >
         <x-form_error name="rating" class="mt-2 text-center" />
 
@@ -56,8 +56,7 @@
             maxlength="1000"
             placeholder="Fill your review here..."
             class="mt-5 h-[222px] w-full resize-hidden rounded-xl border border-grey-200 bg-white p-3 text-[14px] leading-5 text-grey-800 outline-none placeholder:text-grey-400 {{ $errors->has('komentar') ? 'border-danger-500!' : '' }}"
-            {{ old('komentar') }}
-        ></textarea>
+        >{{ old('komentar') }}</textarea>
 
         <x-form_error name="komentar" class="mt-1" />
 
@@ -93,20 +92,23 @@
 document.querySelectorAll('#{{ $id }} [data-rating]').forEach(function (box) {
     var input = box.parentElement.querySelector('input[name="rating"]');
 
-    box.addEventListener('click', function (event) {
-        var button = event.target.closest('[data-star]');
-        if (!button) return;
-
-        var selectedRating = Number(button.dataset.star);
-
-        input.value = selectedRating;
-
+    function warnai(selectedRating) {
         box.querySelectorAll('[data-star]').forEach(function (star) {
             var active = Number(star.dataset.star) <= selectedRating;
 
             star.classList.toggle('text-secondary-300', active);
             star.classList.toggle('text-grey-400', !active);
         });
+    }
+
+    box.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-star]');
+        if (!button) return;
+
+        input.value = Number(button.dataset.star);
+        warnai(Number(button.dataset.star));
     });
+
+    warnai(Number(input.value));   // pulihkan pilihan setelah validasi gagal
 });
 </script>

@@ -8,7 +8,9 @@
 
   <main class="flex flex-1 flex-col gap-4 px-6 pb-5 pt-5">
     {{-- status = ENUM laporan (draft|pending|diproses|selesai) --}}
-    <x-status_banner :status="$report['status']" :updated="$report['updated']" />
+    {{-- Laporan 'selesai' ditulis "Resolved", sama dengan pill dan tab di Reports History --}}
+    <x-status_banner :status="$report['status']" :updated="$report['updated']"
+                     :label="$report['status'] === 'selesai' ? 'Resolved' : null" />
 
     {{-- Facility Information --}}
     <section class="rounded-xl border border-grey-200 bg-grey-50 p-5">
@@ -64,8 +66,12 @@
       <section class="flex flex-col gap-3">
         <h3 class="text-[16px] leading-6 font-semibold text-grey-800">Evidence</h3>
         <div class="grid grid-cols-2 gap-4">
-          @foreach($report['evidence'] as $img)
-            <img src="{{ $img }}" alt="Bukti kerusakan" class="h-[146px] w-full rounded-xl object-cover">
+          @foreach($report['evidence'] as $media)
+            @if($media['jenis'] === 'video')
+              <video src="{{ $media['url'] }}" controls playsinline preload="metadata" class="h-[146px] w-full rounded-xl bg-grey-800 object-cover"></video>
+            @else
+              <img src="{{ $media['url'] }}" alt="Bukti kerusakan" class="h-[146px] w-full rounded-xl object-cover">
+            @endif
           @endforeach
         </div>
       </section>

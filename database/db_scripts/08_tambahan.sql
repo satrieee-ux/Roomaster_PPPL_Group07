@@ -63,7 +63,7 @@ CALL sp_tmp_indeks('data_ruangan', 'idx_data_ruangan_kategori',
 DROP PROCEDURE sp_tmp_indeks;
 
 -- ---------------------------------------------------------------------
--- 2. EVENT TERJADWAL  (NONAKTIF: ini KEBIJAKAN, belum ada di spesifikasi)
+-- 2. EVENT TERJADWAL  (draft usang NONAKTIF; batal tidak hadir AKTIF)
 --    Aktifkan hanya bila tim sepakat. Syaratnya event scheduler menyala:
 --        SET GLOBAL event_scheduler = ON;
 --    lalu:  ALTER EVENT ev_batalkan_draft_usang ENABLE;
@@ -80,16 +80,24 @@ CREATE EVENT ev_batalkan_draft_usang
     UPDATE peminjaman SET status = 'dibatalkan'
      WHERE status = 'draft' AND created_at < NOW() - INTERVAL 14 DAY;
 
--- Booking disetujui yang tidak pernah check-in sampai waktu selesai dibatalkan,
--- supaya tidak mengotori daftar "Active". (Slot sebenarnya sudah bebas sendiri
--- karena kolom waktu, event ini hanya merapikan status.)
+-- Booking disetujui yang tidak check-in sampai 15 menit setelah mulai dibatalkan.
+-- AKTIF. Aplikasi Laravel menjalankan aturan yang sama (App\Support\StatusPeminjaman),
+-- jadi tetap berlaku walau event scheduler mati.
+DELIMITER $$
 CREATE EVENT ev_batalkan_tidak_hadir
-    ON SCHEDULE EVERY 1 HOUR STARTS CURRENT_TIMESTAMP + INTERVAL 1 HOUR
-    DISABLE
-    COMMENT 'Batalkan booking disetujui yang tidak check-in sampai waktu selesai. Opsional.'
+    ON SCHEDULE EVERY 1 MINUTE STARTS CURRENT_TIMESTAMP + INTERVAL 1 MINUTE
+    ENABLE
+    COMMENT 'Batalkan booking disetujui yang tidak check-in 15 menit setelah mulai.'
     DO
-    UPDATE peminjaman SET status = 'dibatalkan'
-     WHERE status = 'disetujui' AND NOW() > TIMESTAMP(tanggal_pakai, waktu_selesai);
+    BEGIN
+        SET @riwayat_keterangan = 'Dibatalkan otomatis: tidak check-in dalam 15 menit.';
+        UPDATE peminjaman SET status = 'dibatalkan'
+         WHERE status = 'disetujui'
+           AND (NOW() > TIMESTAMP(tanggal_pakai, waktu_mulai) + INTERVAL 15 MINUTE
+                OR NOW() >= TIMESTAMP(tanggal_pakai, waktu_selesai));
+        SET @riwayat_keterangan = NULL;
+    END$$
+DELIMITER ;
 
 -- ---------------------------------------------------------------------
 -- 2b. SIMULATOR TU & SARPRAS (AKTIF; hanya untuk demo)

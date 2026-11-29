@@ -16,7 +16,7 @@
     <x-form_field name="password" type="password" :toggle="false" placeholder="Password MyITS" />
 
     <div class="mt-3 flex items-center justify-between text-[14px] leading-5">
-      <a href="#" class="font-semibold text-[#3B9BEB]">Forgot Password ?</a>
+      <button type="button" data-popup-open="popup-demo" class="font-semibold text-[#3B9BEB]">Forgot Password ?</button>
       <label class="flex items-center gap-2 font-normal text-grey-500">
         <input type="checkbox" name="remember" value="1" class="size-4 rounded-sm border border-grey-500 accent-primary-800"> Remember me
       </label>

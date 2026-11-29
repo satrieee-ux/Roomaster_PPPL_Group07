@@ -18,14 +18,18 @@
   <h2 class="mt-4 text-center text-[24px] leading-7 font-extrabold text-grey-800">Check-Out Success</h2>
   <p class="mt-5 text-center text-[16px] leading-6 font-normal text-grey-600">
     Your room booking check-out process has been completed. If there are any faulty equipment, please report accordingly as stated in Roomaster’s
-    <a href="#" class="font-semibold text-primary-500 underline">user Terms &amp; Conditions.</a>
+    <button type="button" data-popup-open="popup-terms" class="font-semibold text-primary-500 underline">user Terms &amp; Conditions.</button>
   </p>
 
   <div class="mt-24 flex flex-col gap-2">
     <x-button :href="route('home')" variant="primary" size="large" iconLeft="home" class="h-12! w-full">Back to Home</x-button>
-    <x-button type="button" variant="secondary" size="large" class="h-12! w-full" data-popup-open="popup-buatreview">Review Room</x-button>
+    @unless($sudahDiulas ?? false)
+      <x-button type="button" variant="secondary" size="large" class="h-12! w-full" data-popup-open="popup-buatreview">Review Room</x-button>
+    @endunless
   </div>
 
-  <x-popup_buatreview :submitUrl="isset($id) ? route('ulasan.store', $id) : null" />
+  @unless($sudahDiulas ?? false)
+    <x-popup_buatreview :submitUrl="isset($id) ? route('ulasan.store', $id) : null" />
+  @endunless
 </div>
 @endsection

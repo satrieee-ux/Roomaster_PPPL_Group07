@@ -431,17 +431,18 @@ BEGIN
 
     SET v_me = fn_me_wajib();
 
-    -- Boleh mulai 1 jam sebelum waktu mulai sampai sebelum waktu selesai.
+    -- Boleh mulai 1 jam sebelum waktu mulai sampai 15 menit setelahnya (dan sebelum waktu selesai).
     UPDATE peminjaman
        SET status = 'berlangsung', waktu_checkin = NOW()
      WHERE id = p_id_peminjaman AND id_mahasiswa = v_me AND status = 'disetujui'
        AND NOW() >= TIMESTAMP(tanggal_pakai, waktu_mulai) - INTERVAL 1 HOUR
+       AND NOW() <= TIMESTAMP(tanggal_pakai, waktu_mulai) + INTERVAL 15 MINUTE
        AND NOW() <  TIMESTAMP(tanggal_pakai, waktu_selesai);
     SET v_n = ROW_COUNT();
 
     IF v_n = 0 THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Check-in belum dapat dilakukan: booking harus disetujui dan check-in dibuka 1 jam sebelum mulai.';
+            SET MESSAGE_TEXT = 'Check-in belum dapat dilakukan: booking harus disetujui; check-in 1 jam sebelum s.d. 15 menit setelah mulai.';
     END IF;
 
     SELECT t.* FROM v_peminjaman_tampil t WHERE t.id = p_id_peminjaman;
@@ -647,6 +648,13 @@ BEGIN
     END IF;
     IF NOT EXISTS (SELECT 1 FROM data_ruangan WHERE id = p_id_ruangan) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ruangan tidak ditemukan.';
+    END IF;
+
+    SET p_kategori  = NULLIF(TRIM(p_kategori), '');
+    SET p_judul     = TRIM(COALESCE(p_judul, ''));       -- kolom NOT NULL: draft kosong = teks kosong
+    SET p_deskripsi = TRIM(COALESCE(p_deskripsi, ''));
+    IF p_aksi = 'kirim' AND (p_judul = '' OR p_kategori IS NULL OR p_deskripsi = '') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Judul, kategori, dan deskripsi wajib diisi sebelum laporan dikirim.';
     END IF;
 
     SET v_status = IF(p_aksi = 'draft', 'draft', 'pending');

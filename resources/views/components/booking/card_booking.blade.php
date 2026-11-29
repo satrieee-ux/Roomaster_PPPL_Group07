@@ -32,6 +32,8 @@
 
     if ($status === 'disetujui' && $isUpcoming) {
         $primary = 'Check-In';
+    } elseif ($status === 'berlangsung') {
+        $primary = 'Check-Out';
     } elseif ($status === 'draft') {
         $primary = 'Continue';
     }
@@ -82,5 +84,14 @@
 
         <x-button :href="$href" variant="soft" size="tiny" class="flex-1">Details</x-button>
 
+        @if($status === 'draft' && $id)
+            <x-button type="button" variant="soft" size="tiny" iconOnly="trash-2" aria-label="Hapus draft"
+                      class="shrink-0 text-danger-500!" data-popup-open="popup-hapusdraft-{{ $id }}" />
+        @endif
+
     </div>
+
+    @if($status === 'draft' && $id)
+        <x-popup_hapusdraft :id-peminjaman="$id" />
+    @endif
 </div>

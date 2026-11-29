@@ -144,6 +144,7 @@ BEGIN
     DECLARE v_b1 BIGINT UNSIGNED; DECLARE v_b2 BIGINT UNSIGNED; DECLARE v_b3 BIGINT UNSIGNED;
     DECLARE v_b4 BIGINT UNSIGNED; DECLARE v_b5 BIGINT UNSIGNED; DECLARE v_b6 BIGINT UNSIGNED;
     DECLARE v_b7 BIGINT UNSIGNED; DECLARE v_b8 BIGINT UNSIGNED;
+    DECLARE v_b9 BIGINT UNSIGNED; DECLARE v_b10 BIGINT UNSIGNED;
     DECLARE v_up_tgl     DATE;
     DECLARE v_up_mulai   TIME;
     DECLARE v_up_selesai TIME;
@@ -166,13 +167,13 @@ BEGIN
 
         -- ---------------- 1. mahasiswa + akun testing ----------------
         INSERT INTO mahasiswa_its (nrp, nama, email_its, foto_profil) VALUES
-            ('5026241065', 'Muhammad Satrio Adjie',    '5026241065@student.its.ac.id', 'images/avatar.jpg'),
-            ('5026241124', 'Muhammad Trinanda Thoriq', '5026241124@student.its.ac.id', 'images/avatar.jpg'),
-            ('5026241199', 'Satya Azka Aqilla',        '5026241199@student.its.ac.id', 'images/avatar.jpg'),
-            ('5026241036', 'Anastasia Azzahra Rafif',  '5026241036@student.its.ac.id', 'images/avatar.jpg'),
-            ('5026241201', 'Thalia Harnum Fathina',    '5026241201@student.its.ac.id', 'images/avatar.jpg'),
-            ('5026240001', 'Dummy Mahasiswa A',        '5026240001@student.its.ac.id', 'images/avatar.jpg'),
-            ('5026240002', 'Dummy Mahasiswa B',        '5026240002@student.its.ac.id', 'images/avatar.jpg');
+            ('5026241065', 'Muhammad Satrio Adjie',    '5026241065@student.its.ac.id', 'images/profile/5026241065.jpg'),
+            ('5026241124', 'Muhammad Trinanda Thoriq', '5026241124@student.its.ac.id', 'images/profile/5026241124.jpg'),
+            ('5026241199', 'Satya Azka Aqilla',        '5026241199@student.its.ac.id', 'images/profile/5026241199.jpg'),
+            ('5026241036', 'Anastasia Azzahra Rafif',  '5026241036@student.its.ac.id', 'images/profile/5026241036.jpg'),
+            ('5026241201', 'Thalia Harnum Fathina',    '5026241201@student.its.ac.id', 'images/profile/5026241201.jpg'),
+            ('5026240001', 'Dummy Mahasiswa A',        '5026240001@student.its.ac.id', 'images/profile/5026240001.jpg'),
+            ('5026240002', 'Dummy Mahasiswa B',        '5026240002@student.its.ac.id', 'images/profile/5026240002.jpg');
 
         SET v_satrio = (SELECT id FROM mahasiswa_its WHERE nrp = '5026241065');
         SET v_thoriq = (SELECT id FROM mahasiswa_its WHERE nrp = '5026241124');
@@ -212,6 +213,14 @@ BEGIN
         CALL sp_seed_booking('5026240001','SKPB-A201','Workshop Desain Antarmuka',
              'Workshop desain antarmuka untuk himpunan.', 'Himpunan Mahasiswa',
              CURDATE() - INTERVAL 12 DAY, '09:00:00', '12:00:00', 'selesai', 2, v_b8);
+
+        -- Selesai TANPA ulasan, untuk menguji Review Room (UC-14).
+        CALL sp_seed_booking('5026241065','SKPB-DISK','Diskusi Tugas Besar',
+             'Diskusi pengerjaan tugas besar.', 'Departemen Sistem Informasi',
+             CURDATE() - INTERVAL 2 DAY, '09:00:00', '11:00:00', 'selesai', 2, v_b9);
+        CALL sp_seed_booking('5026241201','SKPB-A201','Pelatihan Anggota Baru',
+             'Pelatihan untuk anggota baru himpunan.', 'Himpunan Mahasiswa',
+             CURDATE() - INTERVAL 4 DAY, '13:00:00', '15:00:00', 'selesai', 2, v_b10);
 
         -- ---------------- 3. ulasan (rating bulat 1-5) ----------------
         INSERT INTO ulasan_peminjaman (id_peminjaman, rating, komentar, tanggal_ulasan)

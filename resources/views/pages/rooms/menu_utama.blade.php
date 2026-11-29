@@ -37,7 +37,8 @@
           :title="$upcoming['judul']" :date="$upcoming['tanggal']" :time="$upcoming['waktu']"
           :department="$upcoming['lokasi']" :image="$upcoming['foto']" :status="$upcoming['status']"
           :is-upcoming="$upcoming['isUpcoming']"
-          :href="route('bookings.summary', $upcoming['id'])" :primaryHref="route('checkin', $upcoming['id'])" />
+          :href="route('bookings.summary', $upcoming['id'])"
+          :primaryHref="route($upcoming['status'] === 'berlangsung' ? 'checkout' : 'checkin', $upcoming['id'])" />
       @else
         <p class="text-[14px] leading-5 text-grey-500">No upcoming bookings.</p>
       @endif

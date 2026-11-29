@@ -25,13 +25,23 @@ class NotifikasiController extends Controller
     public function ambilNotifikasi(Request $request)
     {
         $filter = $request->query('filter');
-        $filter = array_key_exists($filter, self::KATEGORI) ? $filter : null;
+        $filter = is_string($filter) && array_key_exists($filter, self::KATEGORI) ? $filter : null;
 
-        $notifications = DB::table('notifikasi')
+        $baris = DB::table('notifikasi')
             ->where('id_mahasiswa', (int) Auth::user()->id_mahasiswa)   // ASSUMPTION: lihat LaporanController
             ->when($filter, fn ($q) => $q->where('kategori', $filter))
             ->orderByDesc('waktu')
-            ->get()
+            ->orderByDesc('id')
+            ->get();
+
+        // Yang tampil sekarang dianggap sudah dibaca. $baris masih menyimpan status lama,
+        // jadi titik "belum dibaca" tetap terlihat pada kunjungan ini.
+        $belumDibaca = $baris->where('sudah_dibaca', 0)->pluck('id');
+        if ($belumDibaca->isNotEmpty()) {
+            DB::table('notifikasi')->whereIn('id', $belumDibaca)->update(['sudah_dibaca' => 1]);
+        }
+
+        $notifications = $baris
             ->map(function ($n) {
                 [$label, $url] = self::KATEGORI[$n->kategori] ?? ['', null];
 

@@ -1,0 +1,16 @@
+Foto PIC TU (placeholder = salinan images/avatar.jpg).
+Ganti manual dengan menimpa file memakai NAMA YANG SAMA (JPG, disarankan persegi, mis. 256x256).
+Tidak perlu mengubah kode atau database.
+
+rina.kartikasari.jpg   SI-4202    Rina Kartikasari
+bagus.prasetyo.jpg     SI-4203    Bagus Prasetyo
+dwi.lestari.jpg        SI-LAB1    Dwi Lestari Ningrum
+hendra.wijaya.jpg      SI-LAB2    Hendra Wijaya
+maya.puspitasari.jpg   SI-RPT     Maya Puspitasari
+fajar.nugroho.jpg      IF-1101    Fajar Nugroho
+siti.rahmawati.jpg     SKPB-A101  Siti Rahmawati
+agus.setiawan.jpg      SKPB-A201  Agus Setiawan
+lukman.hakim.jpg       SKPB-AULA  Lukman Hakim
+novi.andriani.jpg      SKPB-DISK  Novi Andriani
+rizky.firmansyah.jpg   SKPB-LAB   Rizky Firmansyah
+wulan.maharani.jpg     SKPB-B101  Wulan Maharani

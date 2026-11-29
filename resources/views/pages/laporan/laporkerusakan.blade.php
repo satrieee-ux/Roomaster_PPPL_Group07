@@ -5,12 +5,13 @@
 
 @section('content')
 <div class="flex min-h-full flex-col bg-grey-100">
-  <x-header_topappbar title="Reporting" :back="url('/qreporting')" endIcon="x" :endUrl="url('/qreporting')" />
+  <x-header_topappbar title="Reporting" :back="url('/qreporting')" endIcon="x" :endUrl="url('/qreporting')" popup="popup-reportconfirm" />
 
   {{-- Form laporan: POST ke report.store (LaporanController@simpanLaporan). Tombol dengan aksi=draft menyimpan draft, --}}
   {{-- aksi=kirim mengirim laporan. id_draft hanya ada saat melanjutkan draft. --}}
-  <form id="report-form" action="{{ route('report.store') }}" method="POST" enctype="multipart/form-data" class="flex flex-1 flex-col">
+  <form id="report-form" action="{{ route('report.store') }}" method="POST" enctype="multipart/form-data" class="flex flex-1 flex-col" novalidate>
     @csrf
+    <x-token_kirim />
     <input type="hidden" name="id_ruangan" value="{{ $location['id'] }}">
     @if(!empty($draft))
       <input type="hidden" name="id_draft" value="{{ $draft->id }}">
@@ -83,18 +84,47 @@
           <h3 class="text-[16px] leading-6 font-semibold text-grey-800">Evidence</h3>
           <p class="text-[14px] leading-5 font-normal text-grey-600">Upload photos or videos of the damage.</p>
         </div>
-        <div class="grid grid-cols-2 gap-4">
-          <label class="flex h-[140px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-grey-400 bg-grey-100 text-grey-600">
+        <div class="grid grid-cols-2 gap-4" data-bukti
+             data-maks="{{ $batas['jumlah'] }}" data-maks-file="{{ $batas['perFile'] }}" data-maks-total="{{ $batas['total'] }}">
+          <label data-bukti-tambah class="flex h-[140px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-grey-400 bg-grey-100 text-grey-600">
             <x-icon name="image-plus" :size="24" />
-            <span id="bukti-label" class="text-[14px] leading-5 font-medium">Add Media</span>
-            <input id="bukti-input" type="file" name="bukti[]" accept="image/*,video/*" multiple class="sr-only">
+            <span class="text-[14px] leading-5 font-medium">Add Media</span>
+            <input id="bukti-input" type="file" name="bukti[]" accept=".jpg,.jpeg,.png,.webp,.mp4,.mov" multiple class="sr-only">
           </label>
-          <div class="flex h-[140px] items-center justify-center rounded-xl border border-grey-800 bg-white text-grey-400">
+
+          {{-- Bukti yang sudah tersimpan di draft --}}
+          @foreach($bukti as $b)
+            <div class="relative h-[140px] overflow-hidden rounded-xl border border-grey-300 bg-grey-800" data-bukti-lama="{{ $b['id'] }}" data-ukuran="{{ $b['ukuran'] }}">
+              @if($b['jenis'] === 'video')
+                <video src="{{ $b['url'] }}" controls playsinline preload="metadata" class="size-full object-cover"></video>
+              @else
+                <img src="{{ $b['url'] }}" alt="{{ $b['nama'] }}" class="size-full object-cover">
+              @endif
+              <button type="button" data-bukti-hapus aria-label="Hapus {{ $b['nama'] }}"
+                      class="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white text-grey-800 shadow-card">
+                <x-icon name="x" :size="16" />
+              </button>
+            </div>
+          @endforeach
+
+          {{-- Kotak kosong, tampil selama belum ada bukti --}}
+          <div data-bukti-kosong @class(['flex h-[140px] items-center justify-center rounded-xl border border-grey-800 bg-white text-grey-400', 'hidden' => count($bukti)])>
             <x-icon name="mountain" :size="32" />
           </div>
         </div>
+
+        {{-- Cetakan tombol hapus untuk preview file baru --}}
+        <template data-bukti-cetakan>
+          <button type="button" data-bukti-hapus class="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white text-grey-800 shadow-card">
+            <x-icon name="x" :size="16" />
+          </button>
+        </template>
+
+        <p data-bukti-pesan class="hidden text-[12px] leading-4 font-medium text-danger-500" role="alert"></p>
+        <x-form_error name="bukti" />
         <x-form_error name="bukti.*" />
       </div>
+      <p data-form-pesan class="hidden rounded-xl bg-danger-50 px-4 py-3 text-[14px] leading-5 font-medium text-danger-500" role="alert"></p>
     </main>
 
     {{-- Cancel -> popup "Save as Draft?" | Send -> popup "Kirim Laporan?" --}}
@@ -107,19 +137,10 @@
     <x-slot:body>Laporan kerusakan akan dikirim ke admin dan tidak dapat diubah setelah dikirim.</x-slot:body>
     <x-slot:actions>
       <x-button type="submit" form="report-form" name="aksi" value="kirim" variant="primary" size="large" class="w-full">Submit</x-button>
-      <x-button href="#" variant="outline" size="large" class="w-full" data-popup-close>Back</x-button>
+      <x-button type="button" variant="outline" size="large" class="w-full" data-popup-close>Back</x-button>
     </x-slot:actions>
   </x-popup>
 </div>
 
-<script>
-  // tampilkan jumlah berkas yang dipilih
-  (function () {
-    var i = document.getElementById('bukti-input'), l = document.getElementById('bukti-label');
-    if (!i || !l) return;
-    i.addEventListener('change', function () {
-      l.textContent = i.files.length ? i.files.length + ' file selected' : 'Add Media';
-    });
-  })();
-</script>
+<script src="{{ asset('js/bukti.js') }}?v={{ filemtime(public_path('js/bukti.js')) }}"></script>
 @endsection

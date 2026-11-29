@@ -43,8 +43,8 @@ $heading ??= 'Welcome Back, '.$name.'!';
     <div class="flex h-[108px] items-end justify-between px-2 pb-4">
         <x-avatar :src="$avatar" :name="$name" size="size-8" online class="mx-4 mb-1.5" />
       <div class="flex">
-        <a href="{{ url($chatUrl) }}" aria-label="Chat" class="flex h-11 w-12 items-center justify-center"><x-icon name="message-square" :size="24" /></a>
-        <a href="{{ url($notifUrl) }}" aria-label="Notifikasi" class="flex h-11 w-12 items-center justify-center"><x-icon name="bell" :size="24" /></a>
+        <a href="{{ url($chatUrl) }}" aria-label="Chat" class="relative flex h-11 w-12 items-center justify-center"><x-icon name="message-square" :size="24" /><x-badge_angka :jumlah="\App\Support\Badge::pesan()" /></a>
+        <a href="{{ url($notifUrl) }}" aria-label="Notifikasi" class="relative flex h-11 w-12 items-center justify-center"><x-icon name="bell" :size="24" /><x-badge_angka :jumlah="\App\Support\Badge::notifikasi()" /></a>
       </div>
     </div>
     <div class="px-6">
@@ -56,7 +56,7 @@ $heading ??= 'Welcome Back, '.$name.'!';
   </header>
 @else
   <header {{ $attributes->class(['flex h-16 shrink-0 items-center justify-between rounded-b-3xl bg-white px-6 shadow-card']) }}>
-    <a href="{{ $back ?? 'javascript:history.back()' }}" aria-label="Kembali" class="text-grey-900"><x-icon name="arrow-left" :size="24" /></a>
+    <a href="{{ $back ?? $homeUrl }}" data-back aria-label="Kembali" class="text-grey-900"><x-icon name="arrow-left" :size="24" /></a>
     <h1 class="text-[16px] leading-6 font-semibold text-grey-900">{{ $title }}</h1>
     <a href="{{ $homeUrl }}" aria-label="Beranda" class="text-grey-900"><x-icon name="home" :size="24" /></a>
   </header>

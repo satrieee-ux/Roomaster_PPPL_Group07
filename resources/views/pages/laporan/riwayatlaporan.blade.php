@@ -4,7 +4,8 @@
 
 @section('content')
 @php
-  // Tab mengikuti status laporan di DDL. "Approved" tidak punya padanan [TIM].
+  // Keputusan tim (28 Nov 2026): tab mengikuti status laporan di DDL, label sama dengan status pill.
+  // Draft hanya muncul di All.
   $tabs = [
     ['label' => 'All',         'href' => url('/qreporting/history')],
     ['label' => 'Pending',     'href' => url('/qreporting/history?filter=pending')],

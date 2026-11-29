@@ -23,9 +23,9 @@
                 Terms and Conditions.
             </a>
         @else
-            <span class="font-semibold text-primary-500">
+            <button type="button" data-popup-open="popup-terms" class="font-semibold text-primary-500 underline">
                 Terms and Conditions.
-            </span>
+            </button>
         @endif
     </x-slot:body>
 

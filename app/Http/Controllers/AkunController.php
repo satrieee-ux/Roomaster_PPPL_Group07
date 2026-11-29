@@ -14,6 +14,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 // AkunController: Sign Up, Login MyITS (simulasi), login testing, dan Menu Utama.
 // Nama method mengikuti README sequence diagram. [tambahan] = tidak ada di diagram.
@@ -50,14 +52,25 @@ class AkunController extends Controller
             'password' => 'required|string',
         ], self::PESAN);
 
+        // Maksimal 5 percobaan gagal per menit untuk tiap pasangan username + IP (SR-20).
+        $kunci = 'login|'.Str::lower($data['username']).'|'.$request->ip();
+        if (RateLimiter::tooManyAttempts($kunci, 5)) {
+            return back()
+                ->withErrors(['username' => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($kunci).' detik.'])
+                ->onlyInput('username');
+        }
+
         // Auth::attempt mencari baris profil_pengguna dengan username tsb,
         // lalu mencocokkan password dengan hash bcrypt.
         if (! Auth::attempt($data, $request->boolean('remember'))) {
+            RateLimiter::hit($kunci, 60);
+
             return back()
                 ->withErrors(['username' => 'Username atau password salah.'])
                 ->onlyInput('username');
         }
 
+        RateLimiter::clear($kunci);
         $request->session()->regenerate();
         $this->catatWaktuLogin();
 
@@ -167,6 +180,12 @@ class AkunController extends Controller
         return redirect()->route('splash');
     }
 
+    // [tambahan] Profil mahasiswa yang login (halaman statis)
+    public function showProfil()
+    {
+        return view('pages.profile.profil', ['mahasiswa' => Auth::user()->mahasiswa]);
+    }
+
     // ---------------------------------------------------------------
     // Menu utama
     // ---------------------------------------------------------------
@@ -193,14 +212,20 @@ class AkunController extends Controller
             ->join('data_ruangan AS r', 'r.id', '=', 'p.id_ruangan')
             ->select('p.*', 'r.lokasi', 'r.foto_ruangan')
             ->where('p.id_mahasiswa', $idMahasiswa)
-            ->where('p.status', 'disetujui')
             ->where(function ($q) use ($hariIni, $jamSekarang) {
-                $q->where('p.tanggal_pakai', '>', $hariIni)          // hari berikutnya
-                  ->orWhere(function ($q2) use ($hariIni, $jamSekarang) {
-                      $q2->where('p.tanggal_pakai', $hariIni)          // hari ini, belum selesai
-                         ->where('p.waktu_selesai', '>', $jamSekarang);
+                $q->where('p.status', 'berlangsung')                   // sudah check-in, menunggu check-out
+                  ->orWhere(function ($d) use ($hariIni, $jamSekarang) {
+                      $d->where('p.status', 'disetujui')
+                        ->where(function ($w) use ($hariIni, $jamSekarang) {
+                            $w->where('p.tanggal_pakai', '>', $hariIni)      // hari berikutnya
+                              ->orWhere(function ($w2) use ($hariIni, $jamSekarang) {
+                                  $w2->where('p.tanggal_pakai', $hariIni)      // hari ini, belum selesai
+                                     ->where('p.waktu_selesai', '>', $jamSekarang);
+                              });
+                        });
                   });
             })
+            ->orderByRaw("p.status = 'berlangsung' DESC")
             ->orderBy('p.tanggal_pakai')
             ->orderBy('p.waktu_mulai')
             ->first();
@@ -218,7 +243,7 @@ class AkunController extends Controller
             'foto'    => $b->foto_ruangan,
             // + Satrio: status mengikuti ENUM ('disetujui'); pill "Upcoming" dan tombol Check-In muncul
             // hanya bila is_upcoming = 1 (diatur card_booking dan status_pill lewat isUpcoming)
-            'status'     => 'disetujui',
+            'status'     => $b->status,
             'isUpcoming' => (bool) $b->is_upcoming,
         ];
     }
