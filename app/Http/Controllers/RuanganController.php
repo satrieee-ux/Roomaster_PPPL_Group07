@@ -159,9 +159,11 @@ class RuanganController extends Controller
 
         // 1) Nama: cari di nama_ruangan (dan kode_ruangan agar "SI-4202" juga ketemu)
         if ($q !== '') {
-            $query->where(function ($w) use ($q) {
-                $w->where('nama_ruangan', 'like', '%'.$q.'%')
-                  ->orWhere('kode_ruangan', 'like', '%'.$q.'%');
+            // %, _ dan \ yang diketik user dicari sebagai teks biasa, bukan wildcard LIKE (\ = escape bawaan MySQL)
+            $pola = '%'.addcslashes($q, '\\%_').'%';
+            $query->where(function ($w) use ($pola) {
+                $w->where('nama_ruangan', 'like', $pola)
+                  ->orWhere('kode_ruangan', 'like', $pola);
             });
         }
 
