@@ -53,12 +53,13 @@
         <textarea
             name="komentar"
             rows="8"
-            maxlength="1000"
+            data-batas="1000"
             placeholder="Fill your review here..."
             class="mt-5 h-[222px] w-full resize-hidden rounded-xl border border-grey-200 bg-white p-3 text-[14px] leading-5 text-grey-800 outline-none placeholder:text-grey-400 {{ $errors->has('komentar') ? 'border-danger-500!' : '' }}"
         >{{ old('komentar') }}</textarea>
 
         <x-form_error name="komentar" class="mt-1" />
+        <p data-komentar-pesan role="alert" class="mt-1 hidden text-[12px] leading-4 font-medium text-danger-500">Komentar maksimal 1000 karakter.</p>
 
         <div class="mt-6 flex gap-4">
 
@@ -110,5 +111,39 @@ document.querySelectorAll('#{{ $id }} [data-rating]').forEach(function (box) {
     });
 
     warnai(Number(input.value));   // pulihkan pilihan setelah validasi gagal
+
+    // Komentar boleh melebihi batas saat diketik, tetapi ditolak saat dikirim.
+    var form = box.parentElement;
+    var komentar = form.querySelector('textarea[name="komentar"]');
+    var pesan = form.querySelector('[data-komentar-pesan]');
+
+    function kelebihan() { return Array.from(komentar.value.trim()).length > Number(komentar.dataset.batas); }
+
+    komentar.addEventListener('input', function () {
+        if (!kelebihan()) pesan.classList.add('hidden');
+    });
+    form.addEventListener('submit', function (event) {
+        if (!kelebihan()) return;
+        event.preventDefault();
+        pesan.classList.remove('hidden');
+    });
+
+    // Kosongkan isian setiap popup ditutup, dengan cara apa pun (Cancel, latar gelap, atau geser).
+    var popup = box.closest('[data-popup]');
+    var tadinyaTerbuka = !popup.classList.contains('hidden');
+
+    new MutationObserver(function () {
+        var terbuka = !popup.classList.contains('hidden');
+
+        if (tadinyaTerbuka && !terbuka) {
+            input.value = 0;
+            warnai(0);
+            komentar.value = '';
+            komentar.classList.remove('border-danger-500!');
+            form.querySelectorAll('p.text-danger-500').forEach(function (p) { p.classList.add('hidden'); });
+        }
+
+        tadinyaTerbuka = terbuka;
+    }).observe(popup, { attributes: true, attributeFilter: ['class'] });
 });
 </script>

@@ -19,6 +19,11 @@ class UlasanController extends Controller
         // + Satrio: rating wajib 1-5 supaya bintang kosong tidak lolos; pesan tampil di bawah kolom
         $p = Peminjaman::where('id', $id)->where('id_mahasiswa', (int) Auth::user()->id_mahasiswa)->firstOrFail();
 
+        // Browser mengirim baris baru sebagai CRLF; samakan dulu supaya hitungan karakternya sama dengan di layar.
+        if (is_string($request->input('komentar'))) {
+            $request->merge(['komentar' => str_replace("\r\n", "\n", $request->input('komentar'))]);
+        }
+
         $data = $request->validate([
             'rating'   => 'required|integer|between:1,5',
             'komentar' => 'nullable|string|max:1000',
