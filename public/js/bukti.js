@@ -96,20 +96,34 @@
     tampilkanPesan([]);
   });
 
-  // Cek isian wajib sebelum mengirim, supaya file yang sudah dipilih tidak hilang karena halaman dimuat ulang.
+  function tahan(e, teks) {
+    e.preventDefault();
+    ['popup-reportsend', 'popup-reportconfirm'].forEach(function (id) {
+      var popup = document.getElementById(id);
+      if (popup) popup.classList.add('hidden');
+    });
+    pesanForm.textContent = teks;
+    pesanForm.classList.remove('hidden');
+    pesanForm.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  // Cek isian sebelum mengirim, supaya file yang sudah dipilih tidak hilang karena halaman dimuat ulang.
   form.addEventListener('submit', function (e) {
+    // Batas panjang berlaku untuk kirim maupun simpan draft (dihitung per karakter, seperti server).
+    var panjang = Array.prototype.filter.call(form.querySelectorAll('[data-batas]'), function (el) {
+      return Array.from(el.value.trim()).length > +el.dataset.batas;
+    });
+    if (panjang.length) {
+      tahan(e, panjang.map(function (el) { return el.dataset.batasPesan; }).join(' '));
+      return;
+    }
+
     var aksi = e.submitter && e.submitter.value;
     if (aksi !== 'kirim') return;
     var kurang = [];
     if (!form.elements.judul.value.trim()) kurang.push('judul');
     if (!form.querySelector('input[name=kategori_kerusakan]:checked')) kurang.push('kategori');
     if (!form.elements.deskripsi_masalah.value.trim()) kurang.push('deskripsi');
-    if (!kurang.length) return;
-    e.preventDefault();
-    var popup = document.getElementById('popup-reportsend');
-    if (popup) popup.classList.add('hidden');
-    pesanForm.textContent = 'Lengkapi dulu: ' + kurang.join(', ') + '.';
-    pesanForm.classList.remove('hidden');
-    pesanForm.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (kurang.length) tahan(e, 'Lengkapi dulu: ' + kurang.join(', ') + '.');
   });
 })();

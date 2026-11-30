@@ -39,7 +39,7 @@
       {{-- Judul (wajib di DDL) --}}
       <div class="flex flex-col gap-2.5">
         <label for="judul" class="text-[14px] leading-5 font-semibold text-grey-800">Report Title</label>
-        <input id="judul" name="judul" type="text" maxlength="150" value="{{ old('judul', $draft->judul ?? '') }}"
+        <input id="judul" name="judul" type="text" data-batas="150" data-batas-pesan="Judul maksimal 150 karakter." value="{{ old('judul', $draft->judul ?? '') }}"
           placeholder="e.g. AC leaking in Room 4202"
           class="h-12 w-full rounded-xl border {{ $errors->has('judul') ? 'border-danger-500' : 'border-grey-200' }} bg-grey-50 px-3 text-[14px] leading-5 font-normal text-grey-800 outline-hidden placeholder:text-grey-500">
         <x-form_error name="judul" />
