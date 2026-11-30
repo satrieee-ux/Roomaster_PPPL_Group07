@@ -88,11 +88,12 @@ $merah = 'border-danger-500!'; // bingkai merah saat kolom punya error
       <div class="mt-8 flex flex-col gap-2.5">
         {{-- Nama kegiatan → peminjaman.nama_kegiatan --}}
         <label for="nama_kegiatan" class="{{ $kelasLabel }}">Activity Name</label>
-        <input id="nama_kegiatan" name="nama_kegiatan" type="text" maxlength="150" required
+        <input id="nama_kegiatan" name="nama_kegiatan" type="text" data-batas="150" required
                value="{{ $nama_kegiatan }}" placeholder="e.g. Weekly Meeting"
                aria-invalid="{{ $errors->has('nama_kegiatan') ? 'true' : 'false' }}"
                class="h-[42px] w-full {{ $kelasField }} {{ $errors->has('nama_kegiatan') ? $merah : '' }} text-[14px] leading-5 font-normal text-grey-800 placeholder:text-grey-500">
         <x-form_error name="nama_kegiatan" class="-mt-1" />
+        <p data-nama-pesan role="alert" class="-mt-1 hidden text-[12px] leading-4 font-medium text-danger-500">Nama kegiatan maksimal 150 karakter.</p>
 
         {{-- Tujuan → peminjaman.tujuan --}}
         <label for="tujuan" class="{{ $kelasLabel }}">Purpose</label>
@@ -158,6 +159,24 @@ $merah = 'border-danger-500!'; // bingkai merah saat kolom punya error
   (function () {
     var f = document.getElementById('booking-form');
     if (!f) return;
+
+    // Nama kegiatan boleh melebihi batas saat diketik, tetapi ditolak saat dikirim.
+    // Halaman tidak dimuat ulang, jadi tanggal dan jam yang sudah dipilih tetap ada.
+    var nama = f.querySelector('input[name=nama_kegiatan]');
+    var pesanNama = f.querySelector('[data-nama-pesan]');
+
+    function kelebihan() { return Array.from(nama.value.trim()).length > Number(nama.dataset.batas); }
+
+    nama.addEventListener('input', function () {
+      if (!kelebihan()) pesanNama.classList.add('hidden');
+    });
+    f.addEventListener('submit', function (event) {
+      if (!kelebihan()) return;
+      event.preventDefault();
+      pesanNama.classList.remove('hidden');
+      nama.focus();
+      nama.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
 
     // Link "check room availability.": buka popup jam jika tanggal sudah ada, kalau belum buka kalender
     var link = f.querySelector('[data-avail-link]');
