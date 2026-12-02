@@ -1,5 +1,7 @@
-{{-- Halaman Profile (statis): identitas mahasiswa yang login dan tombol Log Out.
-     Foto: ganti file di public/images/profile/<NRP>.jpg (lihat BACA_SAYA.txt di folder itu). --}}
+{{-- Halaman Profile: identitas mahasiswa yang login dan menu (Account Info, Edit Profile, Switch Account, Log Out).
+     Foto bawaan: ganti file di public/images/profile/<NRP>.jpg (lihat BACA_SAYA.txt di folder itu).
+     Foto hasil unggahan pengguna disimpan di storage/app/public/profil (lewat Edit Profile). --}}
+{{-- Diperluas oleh: Anastasia Azzahra Rafif (5026241036), fitur tambahan Profil: menu, Account Info, Edit Profile, Switch Account, popup Log Out --}}
 @extends('layouts.app')
 
 @section('content')
@@ -26,12 +28,18 @@
       </div>
     </dl>
 
-    <form method="POST" action="{{ route('logout') }}" class="mt-8">
-      @csrf
-      <x-button type="submit" variant="outline" size="large" class="w-full">Log Out</x-button>
-    </form>
+    {{-- Menu: dua link ke halaman lain, dua pembuka popup konfirmasi --}}
+    <div class="mt-6 flex flex-col divide-y divide-grey-200 overflow-hidden rounded-xl border border-grey-300 bg-grey-50 shadow-card">
+      <x-card_menuprofil icon="user" label="Account Info" :href="route('profile.akun')" />
+      <x-card_menuprofil icon="pencil" label="Edit Profile" :href="route('profile.edit')" />
+      <x-card_menuprofil icon="users-round" label="Switch Account" popup="popup-gantiakun" />
+      <x-card_menuprofil icon="log-out" label="Log Out" popup="popup-logout" :danger="true" />
+    </div>
   </main>
 
   <x-component_navbar active="profile" />
 </div>
+
+<x-popup_logout />
+<x-popup_gantiakun />
 @endsection

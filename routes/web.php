@@ -6,6 +6,7 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\PesanController;
+use App\Http\Controllers\ProfilController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PeminjamanController;
 use App\Http\Controllers\UlasanController;
@@ -35,9 +36,6 @@ Route::post('/logout', [AkunController::class, 'logout'])->name('logout');      
 
 // ---------- Halaman yang wajib login ----------
 Route::middleware('auth')->group(function () {
-
-    // [tambahan] Profil mahasiswa (halaman statis)
-    Route::get('/profile', [AkunController::class, 'showProfil'])->name('profile');
 
     // Menu utama
     Route::get('/home', [AkunController::class, 'showHome'])->name('home');
@@ -88,7 +86,26 @@ Route::middleware('auth')->group(function () {
     // NotifikasiController
     Route::get('/notifikasi', [NotifikasiController::class, 'ambilNotifikasi'])->name('notifikasi');
 });
+
+// =====================================================================
+// ===== Profil (fitur tambahan): menu Profile, Account Info, Edit Profile, ganti password, ganti akun
+// Semua halaman wajib login. Semua method [tambahan] (tidak ada di sequence diagram).
+// Route literal ditulis SEBELUM route {id}. Method yang mengubah data dibatasi throttle:profil
+// (10 permintaan per menit per akun, lihat AppServiceProvider).
+// =====================================================================
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfilController::class, 'showProfil'])->name('profile');
+    Route::get('/profile/akun', [ProfilController::class, 'showInfoAkun'])->name('profile.akun');
+    Route::get('/profile/edit', [ProfilController::class, 'showEditProfil'])->name('profile.edit');
+
+    Route::put('/profile', [ProfilController::class, 'simpanProfil'])->middleware('throttle:profil')->name('profile.update');
+    Route::put('/profile/password', [ProfilController::class, 'gantiPassword'])->middleware('throttle:profil')->name('profile.password');
+    Route::post('/profile/ganti-akun', [ProfilController::class, 'gantiAkun'])->middleware('throttle:profil')->name('profile.ganti');
+});
 // ===== Akhir blok Tasia =====
+
+
+
 
 // =====================================================================
 // ===== Kerangka route UC-06 s.d. UC-14 (Peminjaman, Check-In/Out, Ulasan)
