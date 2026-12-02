@@ -3,6 +3,7 @@
 // Dibuat oleh: Satya Azka Aqilla (5026241199)
 // UC-01 Login MyITS (Sign Up, login, simulasi MyITS), UC-02 Melihat Dashboard (Menu Utama)
 // Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), tambah prefix pages. pada view dan perbaikan status booking terdekat di Menu Utama
+// Diubah oleh: Anastasia Azzahra Rafif (5026241036), method showProfil() dipindah ke ProfilController
 
 namespace App\Http\Controllers;
 
@@ -19,6 +20,7 @@ use Illuminate\Support\Str;
 
 // AkunController: Sign Up, Login MyITS (simulasi), login testing, dan Menu Utama.
 // Nama method mengikuti README sequence diagram. [tambahan] = tidak ada di diagram.
+// Halaman Profile ada di ProfilController.
 class AkunController extends Controller
 {
     // Pesan kesalahan isian dalam bahasa Indonesia (:attribute = nama kolom).
@@ -178,12 +180,6 @@ class AkunController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('splash');
-    }
-
-    // [tambahan] Profil mahasiswa yang login (halaman statis)
-    public function showProfil()
-    {
-        return view('pages.profile.profil', ['mahasiswa' => Auth::user()->mahasiswa]);
     }
 
     // ---------------------------------------------------------------

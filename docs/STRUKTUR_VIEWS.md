@@ -1,14 +1,13 @@
 # Struktur folder views
-
+ 
 Nama file tidak berubah (mengikuti LIST KONVENSI PENAMAAN). Yang berubah hanya foldernya.
-
+ 
 - **Pages**: dipanggil dengan `view('pages.<folder>.<nama>')`, contoh `view('pages.booking.booking_berhasil')`.
 - **Components**: tag tetap `<x-nama_komponen>` tanpa nama folder. Semua subfolder di `resources/views/components/` didaftarkan otomatis di `AppServiceProvider`.
 - **Syarat**: nama file komponen harus unik di semua subfolder. Folder komponen baru langsung dikenali, tidak perlu mendaftar apa pun.
 - `layouts/` tetap datar.
-
 ## resources/views/pages/
-
+ 
 | Folder | Isi |
 |---|---|
 | `auth/` | `splash`, `login`, `signup`, `pilih_akun_its`, `email_its`, `password_its` |
@@ -18,9 +17,10 @@ Nama file tidak berubah (mengikuti LIST KONVENSI PENAMAAN). Yang berubah hanya f
 | `checkin/` | `checkin`, `berhasilcheckin`, `checkout`, `berhasilcheckout` |
 | `inbox/` | `percakapan`, `pesan`, `notifikasi` |
 | `laporan/` | `Qreporting`, `laporkerusakan`, `laporkerusakan_submitted`, `ringkasanlaporan`, `riwayatlaporan` |
-
+| `profile/` | `profil`, `info_akun`, `edit_profil` |
+ 
 ## resources/views/components/
-
+ 
 | Folder | Isi |
 |---|---|
 | `ui/` | `button`, `icon`, `avatar`, `checkbox`, `dropdown`, `form_field`, `form_error`, `popup`, `tabs`, `status_pill`, `status_banner`, `activity_timeline` |
@@ -32,3 +32,5 @@ Nama file tidak berubah (mengikuti LIST KONVENSI PENAMAAN). Yang berubah hanya f
 | `checkin/` | `popup_checkin`, `popup_checkout`, `media_upload` |
 | `inbox/` | `card_conversation`, `card_notification`, `chat_bubble`, `component_chatbar`, `header_chat` |
 | `laporan/` | `card_report`, `component_reportbar`, `popup_reportconfirm` |
+| `profile/` | `card_menuprofil`, `popup_logout`, `popup_gantiakun` |
+ 

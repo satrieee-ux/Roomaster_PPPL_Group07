@@ -44,5 +44,11 @@ class AppServiceProvider extends ServiceProvider
             ->by($request->ip())->response($tolak('username', 'signup')));
         RateLimiter::for('myits', fn (Request $request) => Limit::perMinute(10)
             ->by($request->ip())->response($tolak('email', 'myits.email')));
+
+        // Batas 10 permintaan per menit untuk fitur Profil (simpan profil, ganti password, ganti akun).
+        // Dihitung per akun yang login; kalau belum login (tidak mungkin, route-nya wajib login) pakai IP.
+        // Bila terlampaui, Laravel menjawab 429 Too Many Requests.
+        RateLimiter::for('profil', fn (Request $request) => Limit::perMinute(10)
+            ->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
     }
 }
