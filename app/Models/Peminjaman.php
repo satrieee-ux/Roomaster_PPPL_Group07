@@ -33,4 +33,31 @@ class Peminjaman extends Model
     {
         return $this->hasMany(DokumenPeminjaman::class, 'id_peminjaman');
     }
+
+    // Pesan ambilJadwal(tanggal) pada diagram UC-08 (4.1.1.1): peminjaman yang menahan slot ruangan pada tanggal itu.
+    public static function ambilJadwal(int $idRuangan, string $tanggal)
+    {
+        return static::where('id_ruangan', $idRuangan)
+            ->where('tanggal_pakai', $tanggal)
+            ->whereIn('status', ['disetujui', 'berlangsung'])
+            ->get(['waktu_mulai', 'waktu_selesai']);
+    }
+
+    // Pesan ambilRiwayatAktivitas(idPeminjaman) pada diagram UC-06 (1.1.1.3): tahapan aktivitas, terlama dulu.
+    public function ambilRiwayatAktivitas()
+    {
+        return $this->riwayat()->orderBy('waktu')->orderBy('id')->get();
+    }
+
+    // Tahapan aktivitas (Recent Activity), ditulis trigger database.
+    public function riwayat()
+    {
+        return $this->hasMany(RiwayatPeminjaman::class, 'id_peminjaman');
+    }
+
+    // Ulasan atas peminjaman ini (maksimal satu).
+    public function ulasan()
+    {
+        return $this->hasOne(UlasanPeminjaman::class, 'id_peminjaman');
+    }
 }

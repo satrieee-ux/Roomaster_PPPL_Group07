@@ -79,7 +79,8 @@ $merah = 'border-danger-500!'; // bingkai merah saat kolom punya error
        Controller menyimpan baris peminjaman berstatus 'draft', lalu redirect ke GET /booking/{id}/dokumen.
        Halaman pilih jam terpisah tidak dipakai.--}}
   <form id="booking-form" method="POST" class="flex flex-1 flex-col" novalidate
-        action="{{ route('booking.store', $id_ruangan) }}">
+        action="{{ route('booking.store', $id_ruangan) }}" data-keluar-url="{{ route('booking.keluar', $id_ruangan) }}"
+        data-exit-url="{{ route('rooms.detail', $id_ruangan) }}">
     @csrf
     <main class="flex flex-1 flex-col px-6 pb-5 pt-[22px]">
       <h2 class="text-[24px] leading-7 font-extrabold text-grey-800">Details</h2>
@@ -151,13 +152,46 @@ $merah = 'border-danger-500!'; // bingkai merah saat kolom punya error
   <x-popup_booking_pilihtanggal_peminjaman :value="$tanggalIso" />
   <x-popup_booking_pilihwaktu_peminjaman :room="$kode_ruangan" :dateLabel="$tanggalPanjang" :booked="$jam_terpakai" :selected="$jamTerpilih"
                                          :slotUrl="route('booking.tanggal', $id_ruangan)" />
-  <x-popup_cancelbooking :open="false" :yesUrl="route('rooms.detail', $id_ruangan)" />
+  <x-popup_simpandraft :open="false" :discardUrl="route('rooms.detail', $id_ruangan)" />
 </div>
 
 <script>
   (function () {
     var f = document.getElementById('booking-form');
     if (!f) return;
+
+    // ---- Keluar di halaman pertama: Back, X, atau Cancel ----
+    // Kosong (atau tidak berubah dari draft yang sudah tersimpan) = langsung keluar.
+    // Ada isian baru = popup "Save as Draft?".
+    var KOLOM = ['nama_kegiatan', 'tujuan', 'departemen_penyelenggara', 'tanggal_pakai', 'waktu_mulai', 'waktu_selesai'];
+    function nilai() {
+      return KOLOM.map(function (k) { var e = f.elements[k]; return e ? String(e.value || '').trim() : ''; });
+    }
+    var awal = nilai().join('\u0001');
+    window.addEventListener('pageshow', function () { awal = nilai().join('\u0001'); });
+    function perluTanya() {
+      var kini = nilai();
+      return kini.join('\u0001') !== awal && kini.some(function (v) { return v !== ''; });
+    }
+    var popupDraft = document.getElementById('popup-simpandraft');
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest && e.target.closest('header a[data-back], header a[aria-label="Tutup"], [data-popup-open="popup-simpandraft"]');
+      if (!t) return;
+      var cancel = t.hasAttribute('data-popup-open');
+      if (perluTanya()) {
+        if (!cancel) { e.preventDefault(); e.stopImmediatePropagation(); popupDraft.classList.remove('hidden'); }
+        return;   // tombol Cancel membuka popup lewat penangan popup biasa
+      }
+      if (cancel) { e.preventDefault(); e.stopImmediatePropagation(); window.location.assign(f.dataset.exitUrl); }
+    }, true);
+    var simpan = popupDraft && popupDraft.querySelector('[data-simpan-draft]');
+    if (simpan) {
+      simpan.addEventListener('click', function () {
+        simpan.classList.add('opacity-60');
+        f.action = f.dataset.keluarUrl;
+        f.submit();
+      });
+    }
 
     // Link "check room availability.": buka popup jam jika tanggal sudah ada, kalau belum buka kalender
     var link = f.querySelector('[data-avail-link]');

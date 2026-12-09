@@ -33,6 +33,8 @@ mysql -u root -p roomaster < 06_seed_master.sql      # ruangan + fasilitas (WAJI
 mysql -u root -p roomaster < 07_seed_demo.sql        # opsional: data demo + akun testing
 mysql -u root -p roomaster < 08_tambahan.sql         # indeks, event, simulator
 mysql -u root -p roomaster < 09_perbaikan_testing.sql  # WAJIB: tabel chat TU, draft laporan, aturan check-in
+mysql -u root -p roomaster < 10_draft_boleh_kosong.sql  # WAJIB: draft peminjaman boleh setengah terisi
+mysql -u root -p roomaster < 11_lampiran_chat.sql       # WAJIB: kolom lampiran pada pesan dan pesan_tu
 ```
 
 Perintah `<` tidak didukung PowerShell: jalankan lewat Command Prompt (cmd). Untuk menerapkan data seed baru

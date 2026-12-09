@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 // Data ruangan (tabel data_ruangan).
 class Ruangan extends Model
@@ -28,13 +27,18 @@ class Ruangan extends Model
         return $this->belongsToMany(Fasilitas::class, 'fasilitas_ruangan', 'id_ruangan', 'id_fasilitas');
     }
 
+    // Pesan getRuangan(QR) pada diagram UC-18 (2.1.1.1): cari ruangan dari kode hasil scan QR.
+    public static function getRuangan(string $kode): ?self
+    {
+        return static::where('kode_ruangan', $kode)->first();
+    }
+
     // Ruangan rekomendasi: urut rata-rata rating tertinggi dari view v_ulasan_ruangan.
     // Ruangan yang belum punya ulasan dianggap rating 0 (tetap ikut, di urutan bawah).
     // Pakai: Ruangan::rekomendasi()->take(4)->get()
     public function scopeRekomendasi($query)
     {
-        $rataRating = DB::table('v_ulasan_ruangan')
-            ->select('id_ruangan', DB::raw('AVG(rating) AS rata_rating'))
+        $rataRating = UlasanRuangan::selectRaw('id_ruangan, AVG(rating) AS rata_rating')
             ->groupBy('id_ruangan');
 
         return $query->leftJoinSub($rataRating, 'u', 'u.id_ruangan', '=', 'data_ruangan.id')
@@ -46,8 +50,7 @@ class Ruangan extends Model
     // Ruangan dari peminjaman 'selesai' milik mahasiswa, ruangan unik, terbaru dulu (Recently Booked).
     public static function terakhirDipinjam(int $idMahasiswa, int $jumlah)
     {
-        $idRuangan = DB::table('peminjaman')
-            ->where('id_mahasiswa', $idMahasiswa)
+        $idRuangan = Peminjaman::where('id_mahasiswa', $idMahasiswa)
             ->where('status', 'selesai')
             ->orderByDesc('tanggal_pakai')
             ->orderByDesc('waktu_mulai')

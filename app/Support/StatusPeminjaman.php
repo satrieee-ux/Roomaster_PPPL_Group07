@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Peminjaman;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -38,8 +39,7 @@ class StatusPeminjaman
         $batas = Carbon::now()->subMinutes(self::BATAS_CHECKIN_MENIT)->format('Y-m-d H:i:s');
         $sekarang = Carbon::now()->format('Y-m-d H:i:s');
 
-        $ids = DB::table('peminjaman')
-            ->where('status', 'disetujui')
+        $ids = Peminjaman::where('status', 'disetujui')
             ->where(function ($q) use ($batas, $sekarang) {
                 $q->whereRaw('TIMESTAMP(tanggal_pakai, waktu_mulai) < ?', [$batas])
                     ->orWhereRaw('TIMESTAMP(tanggal_pakai, waktu_selesai) <= ?', [$sekarang]);
@@ -54,7 +54,7 @@ class StatusPeminjaman
             foreach ($ids as $id) {
                 // Dipakai trigger trg_peminjaman_au sebagai keterangan riwayat.
                 DB::statement('SET @riwayat_keterangan = ?', [self::KETERANGAN_BATAL]);
-                DB::table('peminjaman')->where('id', $id)->where('status', 'disetujui')
+                Peminjaman::where('id', $id)->where('status', 'disetujui')
                     ->update(['status' => 'dibatalkan']);
             }
             DB::statement('SET @riwayat_keterangan = NULL');
