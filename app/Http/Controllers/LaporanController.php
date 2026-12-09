@@ -3,9 +3,24 @@
 // Dibuat oleh: Anastasia Azzahra Rafif (5026241036)
 // UC-18 Scan QR Ruangan, UC-19 Melaporkan Informasi Kerusakan Fasilitas, UC-20 Melihat Ringkasan & History Laporan
 // Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), tambah prefix pages. pada view dan validasi form laporan
+//
+// Acuan: sequence diagram awal (CDR) di folder Drive "QReport": "Scan QR v1.0" (UC-18), "Melaporkan Informasi
+// Kerusakan Fasilitas v1.0" (UC-19), dan "Melihat Ringkasan & History Laporan v1.0" (UC-20). Nomor di
+// komentar = nomor pesan pada gambar diagram. Hal yang berbeda dari diagram ditandai "CATATAN" + alasannya.
+// Akses data memakai Eloquent ORM (tanpa DB::table).
+//
+// CATATAN umum (beda dari diagram awal, penamaan): pada diagram UC-19 dan UC-20, controller memanggil
+//   save(), getRingkasan(), dan getHistori() pada kelas Laporan Kerusakan. Di kode ketiganya diwujudkan
+//   sebagai query Eloquent (model LaporanKerusakan) langsung di method controller, tanpa method pembungkus.
+//   Alasan: tiap query hanya beberapa baris; method pembungkus tidak menambah logika apa pun.
+//   (Diperbarui: getRingkasan() dan getHistori() kini ada sebagai method di model LaporanKerusakan, sesuai diagram;
+//   hanya save() yang tetap berupa create()/update() Eloquent.)
 
 namespace App\Http\Controllers;
 
+use App\Models\BuktiLaporan;
+use App\Models\LaporanKerusakan;
+use App\Models\Ruangan;
 use App\Support\KirimSekali;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -41,16 +56,30 @@ class LaporanController extends Controller
 
     // UC-18 (Tasia): Katalog menaruh ambilDataRuangan(QR) di RuanganController. Sengaja dipertahankan di
     // LaporanController (scan() dan create()) karena langsung terkait alur laporan. Dicatat di Satrio, 21 Nov 2026.
+    // Diagram awal "Scan QR v1.0":
+    //   1: klik QReport -> halaman QReporting tampil   <- scan()
+    //   2: scan/upload QR -> 2.1: kirim QR
+    //   2.1.1: ambilDataRuangan(QR) -> 2.1.1.1: getRuangan(QR) -> 2.1.1.1.1: dataRuangan   <- create() (cari ruangan dari ?kode=)
+    //   2.1.1.1.1.1: dataRuangan -> 2.1.1.1.1.1.1: load view detail kerusakan -> tampilkan detail kerusakan
+    // CATATAN (beda dari diagram awal, penamaan dan lokasi): pada diagram ambilDataRuangan(QR) berada di
+    //   RuanganController. Di kode dipecah: scan() menampilkan halaman scan, create() mencari ruangan dari kode
+    //   hasil scan (parameter ?kode=). Alasan: langsung terkait alur laporan, dan pembacaan QR dilakukan
+    //   kamera di peramban sehingga server hanya menerima kode ruangannya.
+    // CATATAN (beda dari diagram awal, logika): scan() menyediakan daftar kode ruangan untuk simulasi scan.
+    //   Alasan: pembacaan kamera tidak bisa dijalankan saat demo di laptop, sehingga dipilih kode dari daftar.
     public function scan()
     {
         // Simulasi hasil scan: pakai kode ruangan pertama di data dummy
-        $daftarKode = DB::table('data_ruangan')->orderBy('id')->pluck('kode_ruangan')->all();
+        $daftarKode = Ruangan::orderBy('id')->pluck('kode_ruangan')->all();
         $kodeDemo = $daftarKode[0] ?? '';
 
         return view('pages.laporan.Qreporting', compact('kodeDemo', 'daftarKode'));
     }
 
     // UC-19: form laporan. ?kode=SI-4202 (hasil scan) | ?draft=ID (lanjut draft)
+    // Diagram awal "Melaporkan Informasi Kerusakan Fasilitas v1.0": pesan 1 "isi form detail" (di layar).
+    // CATATAN (tambahan, tidak ada di diagram): ?draft=ID melanjutkan draft laporan. Alasan: ScreenList
+    //   menambah tombol "Save as Draft" dan kartu draft di riwayat laporan.
     public function create(Request $request)
     {
         $draft = null;
@@ -59,17 +88,16 @@ class LaporanController extends Controller
         $kode = is_string($request->query('kode')) ? $request->query('kode') : '';
 
         if (ctype_digit($idDraft)) {
-            $draft = DB::table('laporan_kerusakan')
+            $draft = LaporanKerusakan::milik($this->mahasiswaId())
                 ->where('id', $idDraft)
-                ->where('id_mahasiswa', $this->mahasiswaId())
                 ->where('status', 'draft')
                 ->first();
         }
 
-        $ruangan = DB::table('data_ruangan')
-            ->when($draft, fn ($q) => $q->where('id', $draft->id_ruangan))
-            ->when(! $draft, fn ($q) => $q->where('kode_ruangan', $kode))
-            ->first();
+        // 2.1.1.1: getRuangan(QR) -> 2.1.1.1.1: dataRuangan (cari ruangan dari draft atau dari kode hasil scan)
+        $ruangan = $draft
+            ? Ruangan::find($draft->id_ruangan)
+            : Ruangan::getRuangan($kode);
 
         abort_if(! $ruangan, 404, 'Ruangan tidak ditemukan.');
 
@@ -89,7 +117,7 @@ class LaporanController extends Controller
 
         // Bukti yang sudah tersimpan pada draft ini (ditampilkan lagi sebagai preview).
         $bukti = $draft
-            ? DB::table('bukti_laporan')->where('id_laporan', $draft->id)->orderBy('id')->get()
+            ? $draft->bukti()->orderBy('id')->get()
                 ->map(fn ($b) => [
                     'id'     => $b->id,
                     'url'    => asset('storage/'.$b->path_berkas),
@@ -99,6 +127,7 @@ class LaporanController extends Controller
                 ])->all()
             : [];
 
+        // 2.1.1.1.1.1.1: load view detail kerusakan -> tampilkan detail kerusakan
         return view('pages.laporan.laporkerusakan', compact('location', 'categories', 'draft', 'bukti') + [
             'batas' => $this->batasUnggah(),
         ]);
@@ -130,6 +159,16 @@ class LaporanController extends Controller
 
     // UC-19: simpan laporan. aksi=draft -> status draft, aksi=kirim -> status pending.
     // Draft boleh belum lengkap; saat dikirim semua isian wajib.
+    // Diagram awal "Melaporkan Informasi Kerusakan Fasilitas v1.0":
+    //   2: klik send -> 2.1: kirim data
+    //   2.1.1: simpanLaporan()                   <- method ini
+    //   2.1.1.1: save() -> 2.1.1.1.1: hasilSimpan -> 2.1.1.1.1.1: hasilSimpan
+    //   2.1.1.1.1.1.1: load view -> 2.1.1.1.1.1.1.1: tampilkan halaman report submitted
+    // CATATAN (beda dari diagram awal, logika): diagram hanya menggambar satu penyimpanan (save()). Di kode
+    //   ada dua jalur, aksi=draft (status draft) dan aksi=kirim (status pending), serta penyimpanan berkas
+    //   bukti (tabel bukti_laporan) dalam satu transaksi. Alasan: ScreenList punya "Save as Draft", dan bukti
+    //   foto/video disimpan bersama laporan agar tidak ada laporan tanpa bukti yang sudah diunggah.
+    // CATATAN (tambahan): KirimSekali::klaim() mencegah laporan tersimpan dua kali saat tombol Send ditekan dua kali.
     public function simpanLaporan(Request $request)
     {
         $wajib = $request->input('aksi') === 'kirim' ? 'required' : 'nullable';
@@ -167,9 +206,8 @@ class LaporanController extends Controller
 
         // Lanjut draft -> update baris lama, bukan buat baris baru
         $draft = ! empty($data['id_draft'])
-            ? DB::table('laporan_kerusakan')
+            ? LaporanKerusakan::milik($this->mahasiswaId())
                 ->where('id', $data['id_draft'])
-                ->where('id_mahasiswa', $this->mahasiswaId())
                 ->where('status', 'draft')
                 ->first()
             : null;
@@ -180,10 +218,9 @@ class LaporanController extends Controller
         }
 
         $hapus = $draft
-            ? DB::table('bukti_laporan')->where('id_laporan', $draft->id)
-                ->whereIn('id', $data['hapus_bukti'] ?? [])->get()
+            ? $draft->bukti()->whereIn('id', $data['hapus_bukti'] ?? [])->get()
             : collect();
-        $tersisa = $draft ? DB::table('bukti_laporan')->where('id_laporan', $draft->id)->count() - $hapus->count() : 0;
+        $tersisa = $draft ? $draft->bukti()->count() - $hapus->count() : 0;
 
         if ($tersisa + count($request->file('bukti', [])) > self::MAKS_BUKTI) {
             KirimSekali::lepas($request);
@@ -201,38 +238,35 @@ class LaporanController extends Controller
                     'kategori_kerusakan' => $data['kategori_kerusakan'] ?? null,
                     'deskripsi_masalah'  => $data['deskripsi_masalah'] ?? '',
                     'tanggal_lapor'      => now(),
-                    'updated_at'         => now(),
                 ];
                 $status = $data['aksi'] === 'draft' ? 'draft' : 'pending';
 
+                // 2.1.1.1: save() + 2.1.1.1.1: hasilSimpan (created_at/updated_at diisi otomatis oleh Eloquent)
                 if ($draft) {
-                    DB::table('laporan_kerusakan')->where('id', $draft->id)->update($payload);
+                    $draft->update($payload);
                     $id = $draft->id;
                 } else {
-                    $id = DB::table('laporan_kerusakan')
-                        ->insertGetId($payload + ['status' => $status, 'created_at' => now()]);
+                    $id = LaporanKerusakan::create($payload + ['status' => $status])->id;
                 }
 
                 if ($hapus->isNotEmpty()) {
-                    DB::table('bukti_laporan')->whereIn('id', $hapus->pluck('id'))->delete();
+                    BuktiLaporan::whereIn('id', $hapus->pluck('id'))->delete();
                 }
 
                 foreach ($request->file('bukti', []) as $file) {
-                    DB::table('bukti_laporan')->insert([
+                    BuktiLaporan::create([
                         'id_laporan'    => $id,
                         // ASSUMPTION: nilai ENUM jenis_media = 'foto' | 'video'
                         'jenis_media'   => str_starts_with($file->getMimeType(), 'video') ? 'video' : 'foto',
                         'nama_berkas'   => $file->getClientOriginalName(),
                         'path_berkas'   => $file->store('bukti_laporan', 'public'),
                         'ukuran_berkas' => $file->getSize(),
-                        'created_at'    => now(),
-                        'updated_at'    => now(),
                     ]);
                 }
 
                 // Draft yang dikirim: status diubah paling akhir (trigger menulis notifikasi).
                 if ($draft && $status === 'pending') {
-                    DB::table('laporan_kerusakan')->where('id', $id)->update(['status' => 'pending']);
+                    $draft->update(['status' => 'pending']);
                 }
 
                 return $id;
@@ -246,18 +280,19 @@ class LaporanController extends Controller
         // File lama dibuang setelah database berhasil diperbarui.
         Storage::disk('public')->delete($hapus->pluck('path_berkas')->all());
 
+        // 2.1.1.1.1.1.1: load view -> tampilkan halaman report submitted (aksi=kirim); draft kembali ke riwayat
         return $data['aksi'] === 'draft'
             ? redirect()->route('report.history')
             : redirect()->route('report.submitted', $id);
     }
 
     // UC-19: halaman "Report Submitted"
+    // Diagram awal: 2.1.1.1.1.1.1.1: tampilkan halaman report submitted (dimuat lewat redirect dari simpanLaporan()).
+    // CATATAN (beda dari diagram awal): halaman ini method sendiri, bukan langsung dari simpanLaporan().
+    //   Alasan: pola Post/Redirect/Get; refresh halaman tidak mengirim ulang laporan.
     public function submitted(int $id)
     {
-        $laporan = DB::table('laporan_kerusakan')
-            ->where('id', $id)
-            ->where('id_mahasiswa', $this->mahasiswaId())
-            ->first();
+        $laporan = LaporanKerusakan::milik($this->mahasiswaId())->where('id', $id)->first();
         abort_if(! $laporan, 404);
 
         $kode = str_pad($laporan->id, 6, '0', STR_PAD_LEFT);   // guide 3.1
@@ -266,19 +301,20 @@ class LaporanController extends Controller
     }
 
     // UC-20: ringkasan satu laporan
+    // Diagram awal "Melihat Ringkasan & History Laporan v1.0":
+    //   1: klik view detail -> 1.1: buka halaman Report Summary
+    //   1.1.1: ambilRingkasanLaporan(id)          <- method ini
+    //   1.1.1.1: getRingkasan() -> 1.1.1.1.1: dataRingkasan -> 1.1.1.1.1.1: dataRingkasan
+    //   1.1.1.1.1.1.1: load view report summary -> 1.1.1.1.1.1.1.1: tampilkan report summary
+    //   [alt] 3: klik Details di History -> 3.1.1: ambilRingkasanLaporan(id) (alur sama)
     public function ambilRingkasanLaporan(int $id)
     {
-        $l = DB::table('laporan_kerusakan as l')
-            ->join('data_ruangan as r', 'r.id', '=', 'l.id_ruangan')
-            ->where('l.id', $id)
-            ->where('l.id_mahasiswa', $this->mahasiswaId())
-            ->select('l.*', 'r.kode_ruangan', 'r.nama_ruangan', 'r.lokasi')
-            ->first();
+        // 1.1.1.1: getRingkasan() + 1.1.1.1.1: dataRingkasan (laporan milik user, beserta data ruangannya)
+        $l = LaporanKerusakan::getRingkasan($id, $this->mahasiswaId());
         abort_if(! $l, 404);
 
         // Upload user => storage/app/public (guide 3.7)
-        $evidence = DB::table('bukti_laporan')
-            ->where('id_laporan', $id)
+        $evidence = $l->bukti()
             ->orderBy('id')
             ->get(['path_berkas', 'jenis_media'])
             ->map(fn ($b) => ['url' => asset('storage/'.$b->path_berkas), 'jenis' => $b->jenis_media])
@@ -289,8 +325,8 @@ class LaporanController extends Controller
             'updated'     => Carbon::parse($l->updated_at)->diffForHumans(),
             'code'        => str_pad($l->id, 6, '0', STR_PAD_LEFT),
             'judul'       => $l->judul,
-            'room'        => $l->kode_ruangan,
-            'location'    => $l->lokasi,
+            'room'        => $l->ruangan->kode_ruangan,
+            'location'    => $l->ruangan->lokasi,
             'date'        => Carbon::parse($l->tanggal_lapor)->translatedFormat('j F Y'),
             'category'    => self::KATEGORI[$l->kategori_kerusakan ?? ''] ?? '-',   // SATU chip ('-' = draft belum memilih)
             'category_icon' => self::IKON[$l->kategori_kerusakan ?? ''] ?? 'alert-circle',
@@ -298,30 +334,39 @@ class LaporanController extends Controller
             'evidence'    => $evidence,
         ];
 
+        // 1.1.1.1.1.1.1: load view report summary -> tampilkan report summary
         return view('pages.laporan.ringkasanlaporan', compact('report'));
     }
 
     // UC-20: riwayat laporan milik user. ?filter=pending|diproses|selesai
+    // Diagram awal: [alt] 2: klik back -> 2.1: buka halaman Report History
+    //   2.1.1: ambilHistoriLaporan()              <- method ini
+    //   2.1.1.1: getHistori() -> 2.1.1.1.1: dataHistori -> 2.1.1.1.1.1: dataHistori
+    //   2.1.1.1.1.1.1: load view Report History -> 2.1.1.1.1.1.1.1: tampilkan Report History
+    // CATATAN (tambahan): ?filter=pending|diproses|selesai (tab riwayat). Alasan: ScreenList riwayat laporan
+    //   punya tab All, Pending, In Progress, Resolved; draft hanya muncul di tab All.
     public function ambilHistoriLaporan(Request $request)
     {
         $filter = $request->query('filter');
         $filter = in_array($filter, ['pending', 'diproses', 'selesai'], true) ? $filter : null;
 
-        $reports = DB::table('laporan_kerusakan as l')
-            ->join('data_ruangan as r', 'r.id', '=', 'l.id_ruangan')
-            ->where('l.id_mahasiswa', $this->mahasiswaId())
-            ->when($filter, fn ($q) => $q->where('l.status', $filter))   // draft hanya muncul di tab All
-            ->orderByDesc('l.created_at')
-            ->select(
-                'l.id', 'l.judul', 'l.tanggal_lapor as tanggal', 'l.kategori_kerusakan as kategori',
-                'l.status', 'r.kode_ruangan', 'r.lokasi'
-            )
-            ->get()
-            ->map(fn ($r) => (array) $r)
+        // 2.1.1.1: getHistori() + 2.1.1.1.1: dataHistori
+        // draft hanya muncul di tab All (filter kosong)
+        $reports = LaporanKerusakan::getHistori($this->mahasiswaId(), $filter)
+            ->map(fn ($r) => [
+                'id'           => $r->id,
+                'judul'        => $r->judul,
+                'tanggal'      => $r->tanggal_lapor,
+                'kategori'     => $r->kategori_kerusakan,
+                'status'       => $r->status,
+                'kode_ruangan' => $r->ruangan->kode_ruangan,
+                'lokasi'       => $r->ruangan->lokasi,
+            ])
             ->all();
 
         $active = ['pending' => 'Pending', 'diproses' => 'In Progress', 'selesai' => 'Resolved'][$filter] ?? 'All';
 
+        // 2.1.1.1.1.1.1: load view Report History -> tampilkan Report History
         return view('pages.laporan.riwayatlaporan', compact('reports', 'active'));
     }
 }

@@ -8,6 +8,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Mahasiswa;
+use App\Models\PeminjamanTampil;
 use App\Models\ProfilPengguna;
 use App\Models\Ruangan;
 use Carbon\Carbon;
@@ -21,6 +22,11 @@ use Illuminate\Support\Str;
 // AkunController: Sign Up, Login MyITS (simulasi), login testing, dan Menu Utama.
 // Nama method mengikuti README sequence diagram. [tambahan] = tidak ada di diagram.
 // Halaman Profile ada di ProfilController.
+//
+// Acuan: sequence diagram awal (CDR) folder Drive "Login": "Login MyITS v1.1" (Mahasiswa ITS) dan
+// "Login Akun Peminjam Eksternal v1.1". Nomor di komentar = nomor pesan pada gambar diagram. Hal yang
+// berbeda dari diagram ditandai "CATATAN" + alasannya. Akses data memakai Eloquent ORM (tanpa DB::table);
+// DB::transaction pada register() tetap dipakai karena itu pengelompokan transaksi, bukan query builder.
 class AkunController extends Controller
 {
     // Pesan kesalahan isian dalam bahasa Indonesia (:attribute = nama kolom).
@@ -41,12 +47,24 @@ class AkunController extends Controller
     // ---------------------------------------------------------------
     // Login testing: username + password dari tabel profil_pengguna
     // ---------------------------------------------------------------
+    // Diagram awal "Login MyITS v1.1": 1: Klik tombol login -> 1.1: showLogin() -> 1.1.1: showLogin()
+    //   1.1.2: Form Login -> 1.2: Tampilkan form login -> 1.3: Halaman Login Tampil
     public function showLogin()
     {
         return view('pages.auth.login');
     }
 
     // [tambahan] Login testing tanpa MyITS
+    // Diagram awal "Login Akun Peminjam Eksternal v1.1":
+    //   3: Klik Login -> 3.1: Kirim data login -> 3.1.1: login()
+    //   3.1.1.1: Cek data login -> 3.1.1.2: Load data akun -> 3.1.1.3: Validasi email & password
+    //   [Data valid] 3.1.1.4: Data valid -> 3.1.2: Buka menu -> 3.1.2.1: Tampilkan menu utama
+    //   [Data tidak valid] 3.1.1.5: Tidak valid -> 3.1.1.5.1: Tampilkan pesan error -> 3.1.1.5.1.1: Pesan error
+    // CATATAN (beda dari diagram awal, logika): diagram untuk Peminjam Eksternal dengan email + password.
+    //   Di kode login memakai username + password tabel profil_pengguna untuk akun testing mahasiswa, karena
+    //   peminjam eksternal tidak diimplementasikan pada versi ini. Alasan: kebutuhan pengujian tanpa MyITS asli.
+    // CATATAN (tambahan): pembatasan 5 percobaan gagal per menit per username dan IP (RateLimiter). Alasan:
+    //   mencegah tebak-tebakan password (persyaratan keamanan SR-20).
     public function login(Request $request)
     {
         $data = $request->validate([
@@ -125,18 +143,35 @@ class AkunController extends Controller
     // ---------------------------------------------------------------
 
     // Arahkan ke halaman login MyITS (halaman Sign In Options, tanpa data akun)
+    // Diagram awal "Login MyITS v1.1": 2: Klik tombol MyITS Account -> 2.1: redirectToMyITS()
+    //   2.1.1: redirectToMyITS() -> 2.1.2: Arahkan ke halaman login ITS -> 2.1.3: showPilihAkunITS()
+    //   2.1.3.1: Tampilkan pilihan akun
+    // CATATAN (beda dari diagram awal, logika): nama "redirect" tetap dipakai walau tidak mengalihkan ke situs
+    //   MyITS sungguhan. Alasan: MyITS disimulasikan oleh halaman-halaman di aplikasi ini sendiri.
     public function redirectToMyITS()
+    {
+        // 2.1.3: showPilihAkunITS()
+        return $this->showPilihAkunITS();
+    }
+
+    // 2.1.3: showPilihAkunITS() -> 2.1.3.1: Tampilkan pilihan akun
+    private function showPilihAkunITS()
     {
         return view('pages.auth.pilih_akun_its');
     }
 
     // [tambahan] Halaman email MyITS (kolom email kosong)
+    // Diagram awal: 3: Klik tombol sign-in option -> 3.1: Buka halaman akun student -> 3.1.1: Tampilkan form email
+    //   (di diagram ini pesan layar saja; di kode ia method karena memuat view).
     public function showEmailITS()
     {
         return view('pages.auth.email_its');
     }
 
     // [tambahan] Halaman password MyITS. Email dicek dulu: harus ada di mahasiswa_its.
+    // Diagram awal: 5: Isi email ITS -> 6: Klik tombol next -> 6.1: Buka halaman password -> 6.1.1: Tampilkan form password
+    // CATATAN (tambahan): email dicek lebih dulu ke tabel mahasiswa_its sebelum form password muncul. Alasan:
+    //   mensimulasikan MyITS yang menolak email yang tidak dikenal, tanpa harus mengisi password dulu.
     public function showPasswordITS(Request $request)
     {
         $data = $request->validate(['email' => 'required|email']);
@@ -151,6 +186,17 @@ class AkunController extends Controller
 
     // Verifikasi akun mahasiswa ITS: cocokkan email_its (tidak menyimpan password),
     // lalu login memakai akun testing milik mahasiswa itu.
+    // Diagram awal "Login MyITS v1.1":
+    //   9: Klik tombol login -> 9.1: handleMyITSCallback() -> 9.1.1: handleMyITSCallback()   <- method ini
+    //   9.1.1.1: Verifikasi email dan password
+    //   9.1.1.2: Simpan data mahasiswa ITS -> 9.1.1.3: Data tersimpan
+    //   9.1.1.4: Ambil data mahasiswa ITS -> 9.1.1.5: Data mahasiswa ITS diterima
+    //   9.1.1.6: Login berhasil, arahkan ke menu utama -> 9.1.1.6.1: showHome() -> 9.1.1.6.1.1: Tampilkan halaman menu utama
+    // CATATAN (beda dari diagram awal, logika): (1) pesan 9.1.1.1 memverifikasi email DAN password. Di kode hanya
+    //   email yang dicocokkan; password tidak dicek (hanya wajib diisi). Alasan: MyITS asli tidak tersedia untuk
+    //   pengembangan, jadi login disimulasikan. (2) pesan 9.1.1.2-9.1.1.3 (simpan data mahasiswa ITS) tidak
+    //   dilakukan; data mahasiswa sudah ada di database (seed/Sign Up) dan hanya diambil (9.1.1.4). Alasan: tidak ada
+    //   data baru dari MyITS yang perlu disimpan pada simulasi ini.
     public function handleMyITSCallback(Request $request)
     {
         $data = $request->validate([
@@ -158,6 +204,7 @@ class AkunController extends Controller
             'password' => 'required|string', // hanya simulasi, isinya tidak dicek
         ]);
 
+        // 9.1.1.1: Verifikasi email (password tidak dicek, lihat catatan) + 9.1.1.4: Ambil data mahasiswa ITS
         $mahasiswa = Mahasiswa::where('email_its', $data['email'])->first();
 
         if (! $mahasiswa || ! $mahasiswa->profil) {
@@ -165,10 +212,12 @@ class AkunController extends Controller
                 ->withErrors(['email' => 'Akun ini belum punya profil testing. Silakan Sign Up.'])->withInput();
         }
 
+        // 9.1.1.5: Data mahasiswa ITS diterima -> 9.1.1.6: Login berhasil
         Auth::login($mahasiswa->profil, $request->boolean('remember'));
         $request->session()->regenerate();
         $this->catatWaktuLogin();
 
+        // 9.1.1.6.1: showHome() (lewat redirect ke route home)
         return redirect()->intended(route('home'));
     }
 
@@ -185,6 +234,9 @@ class AkunController extends Controller
     // ---------------------------------------------------------------
     // Menu utama
     // ---------------------------------------------------------------
+    // Diagram awal "Login MyITS v1.1": 9.1.1.6.1: showHome() -> 9.1.1.6.1.1: Tampilkan halaman menu utama
+    // CATATAN (tambahan): menu utama memuat booking terdekat, ruangan terakhir dipinjam, dan rekomendasi.
+    //   Alasan: ScreenList Menu Utama memiliki tiga bagian itu; diagram login hanya menggambar tujuan akhirnya.
     public function showHome()
     {
         $mahasiswa = Auth::user()->mahasiswa;
@@ -204,26 +256,24 @@ class AkunController extends Controller
         $hariIni = now()->toDateString();
         $jamSekarang = now()->format('H:i:s');
 
-        $b = DB::table('v_peminjaman_tampil AS p')
-            ->join('data_ruangan AS r', 'r.id', '=', 'p.id_ruangan')
-            ->select('p.*', 'r.lokasi', 'r.foto_ruangan')
-            ->where('p.id_mahasiswa', $idMahasiswa)
+        $b = PeminjamanTampil::with('ruangan:id,lokasi,foto_ruangan')
+            ->where('id_mahasiswa', $idMahasiswa)
             ->where(function ($q) use ($hariIni, $jamSekarang) {
-                $q->where('p.status', 'berlangsung')                   // sudah check-in, menunggu check-out
+                $q->where('status', 'berlangsung')                   // sudah check-in, menunggu check-out
                   ->orWhere(function ($d) use ($hariIni, $jamSekarang) {
-                      $d->where('p.status', 'disetujui')
+                      $d->where('status', 'disetujui')
                         ->where(function ($w) use ($hariIni, $jamSekarang) {
-                            $w->where('p.tanggal_pakai', '>', $hariIni)      // hari berikutnya
+                            $w->where('tanggal_pakai', '>', $hariIni)      // hari berikutnya
                               ->orWhere(function ($w2) use ($hariIni, $jamSekarang) {
-                                  $w2->where('p.tanggal_pakai', $hariIni)      // hari ini, belum selesai
-                                     ->where('p.waktu_selesai', '>', $jamSekarang);
+                                  $w2->where('tanggal_pakai', $hariIni)      // hari ini, belum selesai
+                                     ->where('waktu_selesai', '>', $jamSekarang);
                               });
                         });
                   });
             })
-            ->orderByRaw("p.status = 'berlangsung' DESC")
-            ->orderBy('p.tanggal_pakai')
-            ->orderBy('p.waktu_mulai')
+            ->orderByRaw("status = 'berlangsung' DESC")
+            ->orderBy('tanggal_pakai')
+            ->orderBy('waktu_mulai')
             ->first();
 
         if (! $b) {
@@ -235,8 +285,8 @@ class AkunController extends Controller
             'judul'   => $b->kode_ruangan,
             'tanggal' => Carbon::parse($b->tanggal_pakai)->format('d F Y'),         // 20 November 2026
             'waktu'   => substr($b->waktu_mulai, 0, 5).' - '.substr($b->waktu_selesai, 0, 5).' WIB',
-            'lokasi'  => $b->lokasi,
-            'foto'    => $b->foto_ruangan,
+            'lokasi'  => $b->ruangan?->lokasi,
+            'foto'    => $b->ruangan?->foto_ruangan,
             // + Satrio: status mengikuti ENUM ('disetujui'); pill "Upcoming" dan tombol Check-In muncul
             // hanya bila is_upcoming = 1 (diatur card_booking dan status_pill lewat isUpcoming)
             'status'     => $b->status,

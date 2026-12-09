@@ -3,12 +3,19 @@
 // Dibuat oleh: Muhammad Satrio Adjie (5026241065), kerangka method sesuai Katalog Penamaan.
 // UC yang dicakup: UC-06, UC-07, UC-11, UC-13 (Thalia); UC-08, UC-09, UC-10, UC-12 (Thoriq).
 // Isi method dikerjakan PIC masing-masing; tanda UC-xx (Nama) menunjukkan pemilik isinya.
+//
+// Acuan: sequence diagram awal (CDR) di folder Drive "Booking History" (UC-06, UC-07), "Booking Flow"
+// (UC-08, UC-09, UC-10, UC-11) dan "Rooms" (UC-12, UC-13). Nomor di komentar kode (mis. 1.1.1.1)
+// = nomor pesan pada gambar diagram tersebut. Hal yang berbeda dari diagram ditandai "CATATAN" + alasannya.
+// Semua akses data memakai Eloquent ORM (tanpa DB::table).
 
 namespace App\Http\Controllers;
 
 use App\Models\DokumenPeminjaman;
 use App\Models\Peminjaman;
+use App\Models\PeminjamanTampil;
 use App\Models\Ruangan;
+use App\Models\UlasanPeminjaman;
 use App\Support\StatusPeminjaman;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -29,16 +36,40 @@ class PeminjamanController extends Controller
         'active'   => ['berlangsung'],
     ];
 
-    // UC-07 (Thalia) -> pages.daftar_bookings
-    // + Satrio: isi awal agar /bookings bisa dibuka; PIC boleh menyesuaikan
+    // UC-07 (Thalia) -> pages.daftar_bookings. Diagram awal: "Memantau Status Pengajuan V1.0".
+    //   1: Membuka menu Scheduled
+    //   1.1: mintaDaftarPengajuan()   (route /bookings)
+    //   1.1.1: daftarPengajuan()      <- method ini
+    //   1.1.1.1: ambilPeminjaman(idMahasiswa)   -> dikerjakan tampilkanDaftar()
+    //   1.1.1.2: daftarPeminjaman
+    //   1.1.2: dataPengajuan
+    //   1.3: Menampilkan daftar dan status pengajuan
+    // CATATAN (beda dari diagram awal): ambilPeminjaman(idMahasiswa) pada diagram adalah pesan ke kelas
+    //   Peminjaman. Di kode ia tidak jadi method sendiri, tetapi query Eloquent di tampilkanDaftar().
+    //   Alasan: query yang sama dipakai juga oleh filterPengajuan() (tab), sehingga satu helper private
+    //   lebih ringkas daripada dua method model yang hampir kembar.
     public function daftarPengajuan()
     {
+        // 1.1.1.1: ambilPeminjaman(idMahasiswa) + 1.1.1.2: daftarPeminjaman
         return $this->tampilkanDaftar('all');
     }
 
     // UC-07 (Thalia): kategori = approved | pending | active (kunci KATEGORI_STATUS).
+    // Diagram awal:
+    //   2: Memilih tab All/Active/Pending/History
+    //   2.1: mintaPengajuan(kategori)
+    //   2.1.1: filterPengajuan(kategori)   <- method ini
+    //   2.1.1.1: cariPeminjaman(kategori)  -> dikerjakan tampilkanDaftar($kategori)
+    //   2.1.1.2: daftarPeminjaman
+    //   2.1.2: dataPengajuan
+    //   2.3: Menampilkan hasil filter dan status
+    // CATATAN (beda dari diagram awal, penamaan): pada diagram pesan 2.1.1.1 bernama cariPeminjaman(kategori).
+    //   Nama cariPeminjaman di kode dipakai untuk pencarian satu peminjaman berdasarkan id (pesan 1.1.1.1 di
+    //   diagram UC-06), sesuai arahan dosen. Pencarian per kategori dikerjakan tampilkanDaftar($kategori).
+    //   Tab "History" pada diagram diganti tab Approved karena ScreenList final memakai All | Approved | Pending | Active.
     public function filterPengajuan(string $kategori)
     {
+        // 2.1.1.1: cariPeminjaman(kategori) + 2.1.1.2: daftarPeminjaman
         return $this->tampilkanDaftar($kategori);
     }
 
@@ -48,25 +79,25 @@ class PeminjamanController extends Controller
     {
         $idMahasiswa = (int) Auth::user()->id_mahasiswa;
 
-        // Data dari view v_peminjaman_tampil + lokasi dan foto_ruangan dari data_ruangan
-        $rows = DB::table('v_peminjaman_tampil AS p')
-            ->join('data_ruangan AS r', 'r.id', '=', 'p.id_ruangan')
-            ->select('p.*', 'r.lokasi', 'r.foto_ruangan')
-            ->where('p.id_mahasiswa', $idMahasiswa)
+        // Data dari view v_peminjaman_tampil (model PeminjamanTampil) + lokasi dan foto_ruangan dari data_ruangan
+        $rows = PeminjamanTampil::with('ruangan:id,lokasi,foto_ruangan')
+            ->where('id_mahasiswa', $idMahasiswa)
             ->when(isset(self::KATEGORI_STATUS[$kategori]),
-                fn ($q) => $q->whereIn('p.status', self::KATEGORI_STATUS[$kategori]))
-            ->orderByDesc('p.tanggal_pakai')
-            ->orderByDesc('p.waktu_mulai')
+                fn ($q) => $q->whereIn('status', self::KATEGORI_STATUS[$kategori]))
+            ->orderByDesc('tanggal_pakai')
+            ->orderByDesc('waktu_mulai')
             ->get();
 
         // Satu array per kartu, nama kuncinya mengikuti props <x-card_booking>
         $bookings = $rows->map(fn ($b) => [
             'id'          => $b->id,
             'title'       => $b->kode_ruangan,
-            'date'        => Carbon::parse($b->tanggal_pakai)->format('d F Y'),
-            'time'        => substr($b->waktu_mulai, 0, 5).' - '.substr($b->waktu_selesai, 0, 5).' WIB',
-            'location'    => $b->lokasi,
-            'image'       => $b->foto_ruangan,
+            // Draft setengah terisi bisa belum punya tanggal/jam (lihat simpanDraftKeluar)
+            'date'        => $b->tanggal_pakai ? Carbon::parse($b->tanggal_pakai)->format('d F Y') : '-',
+            'time'        => $b->waktu_mulai && $b->waktu_selesai
+                ? substr($b->waktu_mulai, 0, 5).' - '.substr($b->waktu_selesai, 0, 5).' WIB' : '-',
+            'location'    => $b->ruangan?->lokasi,
+            'image'       => $b->ruangan?->foto_ruangan,
             'status'      => $b->status,
             'isUpcoming'  => (bool) $b->is_upcoming,
             'href'        => route('bookings.summary', $b->id),
@@ -85,11 +116,26 @@ class PeminjamanController extends Controller
     }
 
     // UC-06 (Thalia) -> pages.booking_summary. {id} = id peminjaman milik user.
+    // Diagram awal: "Melihat Riwayat Aktivitas dan Booking Summary V1.0" (versi [2]).
+    //   1: Melihat Recent Activity
+    //   1.1: mintaRiwayat(idPeminjaman)   (route /bookings/{id})
+    //   1.1.1: riwayat(idPeminjaman)      <- method ini
+    //   1.1.1.1: cariPeminjaman(idPeminjaman)
+    //   1.1.1.2: dataPeminjaman
+    //   1.1.1.3: ambilRiwayatAktivitas(idPeminjaman)
+    //   1.1.1.4: dataTahapanAktivitas
+    //   1.1.2: dataTahapanAktivitas
+    //   1.2: tampilkanRiwayat(dataTahapanAktivitas)
+    //   1.3: Menampilkan tahapan aktivitas peminjaman
     public function riwayat(int $id)
     {
-        $p = $this->peminjamanSaya($id);
+        // 1.1.1.1: cariPeminjaman(idPeminjaman) + 1.1.1.2: dataPeminjaman
+        $p = $this->cariPeminjaman($id);
+        // CATATAN (tambahan, tidak ada di diagram): data ruangan (fasilitas, kapasitas) dan baris view
+        //   v_peminjaman_tampil (penanda is_upcoming) ikut diambil. Alasan: halaman Booking Summary pada
+        //   ScreenList menampilkan kartu ruangan lengkap, bukan hanya Recent Activity.
         $ruangan = Ruangan::with('fasilitas')->findOrFail($p->id_ruangan);
-        $tampil = DB::table('v_peminjaman_tampil')->where('id', $p->id)->first();
+        $tampil = PeminjamanTampil::findOrFail($p->id);
 
         return view('pages.booking.booking_summary', [
             'booking' => $this->dataRingkasan($p, $ruangan) + [
@@ -98,25 +144,34 @@ class PeminjamanController extends Controller
                 'isUpcoming' => (bool) $tampil->is_upcoming,
                 'updated'    => Carbon::parse($p->updated_at)->diffForHumans(),
             ],
-            'riwayat'     => DB::table('riwayat_peminjaman')->where('id_peminjaman', $p->id)
-                ->orderBy('waktu')->orderBy('id')->get(),
-            'sudahDiulas' => DB::table('ulasan_peminjaman')->where('id_peminjaman', $p->id)->exists(),
+            // 1.1.1.3: ambilRiwayatAktivitas(idPeminjaman) + 1.1.1.4: dataTahapanAktivitas
+            // 1.1.2 / 1.2: dataTahapanAktivitas dikirim ke view (tampilkanRiwayat = komponen activity_timeline)
+            'riwayat'     => $p->ambilRiwayatAktivitas(),
+            // CATATAN (tambahan): penanda "sudah diulas" menentukan tombol Review tampil atau tidak (UC-14).
+            'sudahDiulas' => UlasanPeminjaman::where('id_peminjaman', $p->id)->exists(),
             'ruanganId'   => $p->id_ruangan,
         ]);
     }
 
     // Tombol hapus pada kartu draft: buang draft beserta file dokumennya.
+    // CATATAN (tambahan, tidak ada di diagram awal): fitur hapus draft muncul belakangan dari ScreenList
+    //   (kartu draft di Your Bookings). Alasan: draft yang tidak jadi diajukan perlu bisa dibuang user.
     public function hapusDraftPeminjaman(int $id)
     {
-        $p = $this->peminjamanSaya($id);
+        $p = $this->cariPeminjaman($id);
         abort_if($p->status !== 'draft', 403, 'Hanya draft yang dapat dihapus.');
         $this->hapusDraft($p);
 
         return redirect()->route('bookings')->with('status', 'Draft dihapus.');
     }
 
+    // Pesan cariPeminjaman(idPeminjaman) pada diagram UC-06 (1.1.1.1) dan UC-12/13.
     // Peminjaman milik user yang login. Milik orang lain = 404.
-    private function peminjamanSaya(int $id): Peminjaman
+    // CATATAN (beda dari diagram awal): pada diagram pesan ini dikirim ke kelas Peminjaman. Di kode ia private
+    //   di controller karena sekaligus memeriksa kepemilikan (id_mahasiswa user login). Alasan: tanpa
+    //   pemeriksaan itu user bisa membuka peminjaman orang lain dengan mengubah angka di URL.
+    //   (Nama lama method ini peminjamanSaya, diganti cariPeminjaman sesuai diagram.)
+    private function cariPeminjaman(int $id): Peminjaman
     {
         return Peminjaman::where('id', $id)->where('id_mahasiswa', $this->idMahasiswa())->firstOrFail();
     }
@@ -130,10 +185,11 @@ class PeminjamanController extends Controller
             'location'      => $ruangan->lokasi,
             'capacity'      => $ruangan->kapasitas.' Orang',
             'facilities'    => $ruangan->fasilitas->map(fn ($f) => ['icon' => $f->ikon(), 'label' => $f->nama_fasilitas])->all(),
-            'date'          => Carbon::parse($p->tanggal_pakai)->format('d F Y'),
-            'time'          => substr($p->waktu_mulai, 0, 5).' - '.substr($p->waktu_selesai, 0, 5).' WIB',
-            'activity_name' => $p->nama_kegiatan,
-            'description'   => $p->tujuan,
+            'date'          => $p->tanggal_pakai ? Carbon::parse($p->tanggal_pakai)->format('d F Y') : '-',
+            'time'          => $p->waktu_mulai && $p->waktu_selesai
+                ? substr($p->waktu_mulai, 0, 5).' - '.substr($p->waktu_selesai, 0, 5).' WIB' : '-',
+            'activity_name' => $p->nama_kegiatan ?? '-',
+            'description'   => $p->tujuan ?? '-',
             'documents'     => $p->dokumen()->get()->sortBy('jenis_dokumen')->values()->map(fn ($d) => [
                 'nama_berkas'   => $d->nama_berkas,
                 'ukuran_berkas' => $d->ukuran_berkas,
@@ -157,22 +213,32 @@ class PeminjamanController extends Controller
         return (int) Auth::user()->id_mahasiswa;
     }
 
+    // Draft setengah terisi (simpanDraftKeluar) belum boleh lanjut ke dokumen dan pengajuan.
+    private function draftLengkap(Peminjaman $draft): bool
+    {
+        foreach (['nama_kegiatan', 'tujuan', 'departemen_penyelenggara', 'tanggal_pakai', 'waktu_mulai', 'waktu_selesai'] as $k) {
+            if ($draft->{$k} === null || $draft->{$k} === '') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     // Draft milik user untuk ruangan ini, atau null.
     private function draftSaya(int $idRuangan): ?Peminjaman
     {
         return Peminjaman::draftUntuk($this->idMahasiswa(), $idRuangan)->first();
     }
 
+    // UC-08: ambilJadwal(tanggal) (diagram 4.1.1.1) -> dikerjakan di sini. Data jadwal = peminjaman ruangan itu.
     // Jam (8-19) yang ditahan peminjaman 'disetujui'/'berlangsung' di ruangan dan tanggal itu.
     // Peminjaman 13:00-15:00 menjadi [13, 14]. Draft dan pending tidak menahan slot.
     private function jamTerpakai(int $idRuangan, string $tanggal): array
     {
         $jam = [];
-        $rows = DB::table('peminjaman')
-            ->where('id_ruangan', $idRuangan)
-            ->where('tanggal_pakai', $tanggal)
-            ->whereIn('status', ['disetujui', 'berlangsung'])
-            ->get(['waktu_mulai', 'waktu_selesai']);
+        // 4.1.1.1: ambilJadwal(tanggal) + 4.1.1.2: dataJadwal
+        $rows = Peminjaman::ambilJadwal($idRuangan, $tanggal);
 
         foreach ($rows as $r) {
             $mulai = (int) substr($r->waktu_mulai, 0, 2);
@@ -214,10 +280,12 @@ class PeminjamanController extends Controller
     }
 
     // true jika rentang jam menabrak peminjaman 'disetujui'/'berlangsung' (sama dengan fn_slot_tersedia).
+    // CATATAN (tambahan, tidak ada di diagram awal): pemeriksaan bentrok saat simpan draft dan kirim pengajuan.
+    //   Alasan: diagram hanya menggambar pengecekan jadwal saat memilih waktu (UC-08). Pada kenyataannya dua
+    //   mahasiswa bisa memilih jam sama lalu mengirim; aturan ini menutup celah itu (dan mengulang fn_slot_tersedia).
     private function slotBentrok(int $idRuangan, string $tanggal, string $mulai, string $selesai): bool
     {
-        return DB::table('peminjaman')
-            ->where('id_ruangan', $idRuangan)
+        return Peminjaman::where('id_ruangan', $idRuangan)
             ->where('tanggal_pakai', $tanggal)
             ->whereIn('status', ['disetujui', 'berlangsung'])
             ->where('waktu_mulai', '<', $selesai)
@@ -243,20 +311,30 @@ class PeminjamanController extends Controller
         Storage::disk('local')->delete($paths);
     }
 
-    // UC-08 (Thoriq) -> pages.booking_isiformulir_peminjaman
+    // UC-08 (Thoriq) -> pages.booking_isiformulir_peminjaman. Diagram awal: "Mengisi Form Peminjaman v1.0".
+    //   1: Isi nama kegiatan, tujuan, dan departemen   (input di form, tanpa controller)
+    //   2 / 2.1 / 2.2: Klik field Date -> kalender tampil (komponen datepicker, tanpa controller)
+    //   3: Pilih tanggal dan klik Apply -> 3.1: Buka halaman tanggal -> 3.1.1.1: Halaman tampil
+    // CATATAN (beda dari diagram awal): method ini menggambar halaman form dan, bila ada ?lanjut=1, mengisi
+    //   form dari draft. Pesan 1-3 pada diagram hanyalah interaksi layar. Alasan: ScreenList menambah alur
+    //   "lanjutkan draft atau timpa" yang tidak ada saat diagram dibuat.
     // Tanpa ?lanjut=1 dan draft ada: form kosong + popup "lanjutkan atau timpa". Dengan ?lanjut=1: form terisi draft.
     public function isiFormulir(Request $request, int $id)
     {
         $ruangan = Ruangan::findOrFail($id);
         $draft = $this->draftSaya($id);
-        $lanjut = $draft !== null && $request->boolean('lanjut');
+        // Kembali dari halaman dokumen/ringkasan booking yang sama = lanjut, tanpa menanyakan "Draft Found" lagi.
+        $dariBooking = preg_match('#^/booking/'.$id.'/#', (string) parse_url((string) $request->headers->get('referer'), PHP_URL_PATH)) === 1;
+        $lanjut = $draft !== null && ($request->boolean('lanjut') || $dariBooking);
 
         $tanggal = $mulai = $selesai = null;
-        if ($lanjut && $draft->tanggal_pakai >= now()->toDateString()) {
+        if ($lanjut && $draft->tanggal_pakai && $draft->tanggal_pakai >= now()->toDateString()) {
             // Tanggal draft yang sudah lewat tidak dipakai lagi; user memilih ulang
             $tanggal = Carbon::parse($draft->tanggal_pakai)->toDateString();
-            $mulai = substr($draft->waktu_mulai, 0, 5);
-            $selesai = substr($draft->waktu_selesai, 0, 5);
+            if ($draft->waktu_mulai && $draft->waktu_selesai) {
+                $mulai = substr($draft->waktu_mulai, 0, 5);
+                $selesai = substr($draft->waktu_selesai, 0, 5);
+            }
         }
 
         return view('pages.booking.booking_isiformulir_peminjaman', [
@@ -272,16 +350,34 @@ class PeminjamanController extends Controller
 
     // UC-08 (Thoriq): cek jam yang tidak tersedia pada ruangan dan tanggal.
     // ?tanggal=Y-m-d. JSON (dipakai popup pilih jam) atau halaman form dengan tanggal terpilih.
+    // Diagram awal:
+    //   4: Klik Check Availability
+    //   4.1: Cek ketersediaan
+    //   4.1.1: cekKetersediaan()            <- method ini
+    //   4.1.1.1: ambilJadwal(tanggal)       -> jamTerpakai()
+    //   4.1.1.2: Data jadwal
+    //   4.1.2: Jadwal tersedia
+    //   4.2: Tampilkan jadwal
+    //   4.3: Pilihan waktu tampil
+    //   5: Pilih slot waktu dan klik Apply -> 5.1 -> 5.1.1 -> 5.1.1.1: Halaman tampil (layar saja)
     public function cekKetersediaan(Request $request, int $id)
     {
         $ruangan = Ruangan::findOrFail($id);
+        // CATATAN (tambahan): validasi format tanggal tidak digambar. Alasan: tanggal diterima lewat query string.
         $request->validate(['tanggal' => 'required|date_format:Y-m-d']);
         $tanggal = $request->query('tanggal');
+        // 4.1.1.1: ambilJadwal(tanggal) + 4.1.1.2: Data jadwal
+        // CATATAN (tambahan): jam yang sudah lewat hari ini ikut dianggap tidak tersedia (jamLewat).
+        //   Alasan: mencegah user memilih jam yang sudah berlalu.
         $jam = $this->jamTidakTersedia($id, $tanggal);
 
+        // 4.1.2: Jadwal tersedia + 4.2: Tampilkan jadwal
+        // CATATAN (tambahan): jawaban JSON dipakai popup pilih jam tanpa memuat ulang halaman.
         if ($request->expectsJson()) {
             return response()->json(['tanggal' => $tanggal, 'booked' => $jam]);
         }
+
+        // 4.3: Pilihan waktu tampil
 
         return view('pages.booking.booking_pilihtanggal_peminjaman', [
             'ruangan'       => $ruangan,
@@ -292,6 +388,9 @@ class PeminjamanController extends Controller
     }
 
     // UC-08 (Thoriq): validasi formulir, lalu simpan sebagai draft (buat baru atau perbarui draft ruangan ini).
+    // CATATAN (tambahan, tidak ada di diagram awal): diagram UC-08 berhenti di pemilihan slot waktu. Penyimpanan
+    //   draft ditambahkan di kode. Alasan: UC-09 (unggah dokumen) butuh baris peminjaman berstatus draft
+    //   sebagai tempat dokumen menempel, dan user boleh menutup aplikasi lalu melanjutkan.
     public function simpanDraft(Request $request, int $id)
     {
         Ruangan::findOrFail($id);
@@ -337,6 +436,65 @@ class PeminjamanController extends Controller
         return redirect()->route('booking.dokumen', $id);
     }
 
+    // Tombol Back / X / Cancel di halaman pertama booking: popup "Save as Draft?" -> Save.
+    // Menyimpan isian yang SUDAH terisi saja (draft boleh setengah terisi; lihat 10_draft_boleh_kosong.sql),
+    // lalu ke daftar booking. Isian yang tidak sah (tanggal lewat, jam bentrok atau terbalik) dibuang diam-diam,
+    // karena draft tidak boleh gagal disimpan saat user mau keluar.
+    // CATATAN (tambahan, tidak ada di diagram awal): diagram UC-08 tidak menggambar keluar di tengah pengisian.
+    //   Alasan: permintaan tim setelah asistensi; jalur Continue (simpanDraft) tetap mewajibkan semua isian.
+    public function simpanDraftKeluar(Request $request, int $id)
+    {
+        Ruangan::findOrFail($id);
+
+        $data = $request->validate([
+            'nama_kegiatan'            => 'nullable|string|max:150',
+            'tujuan'                   => 'nullable|string',
+            'departemen_penyelenggara' => 'nullable|string|max:100',
+            'tanggal_pakai'            => 'nullable|date_format:Y-m-d',
+            'waktu_mulai'              => 'nullable|date_format:H:i',
+            'waktu_selesai'            => 'nullable|date_format:H:i',
+        ]);
+
+        $tanggal = $data['tanggal_pakai'] ?? null;
+        $mulai = $data['waktu_mulai'] ?? null;
+        $selesai = $data['waktu_selesai'] ?? null;
+
+        if ($tanggal && $tanggal < now()->toDateString()) {
+            $tanggal = null;
+        }
+        if (! $tanggal || ! $mulai || ! $selesai || $selesai <= $mulai
+            || Carbon::parse($tanggal.' '.$mulai)->lt(now())
+            || $this->slotBentrok($id, $tanggal, $mulai, $selesai)) {
+            $mulai = $selesai = null;
+        }
+
+        $isi = [
+            'nama_kegiatan'            => $data['nama_kegiatan'] ?? null,
+            'tujuan'                   => $data['tujuan'] ?? null,
+            'departemen_penyelenggara' => $data['departemen_penyelenggara'] ?? null,
+            'tanggal_pakai'            => $tanggal,
+            'waktu_mulai'              => $mulai,
+            'waktu_selesai'            => $selesai,
+        ];
+
+        $draft = $this->draftSaya($id);
+        if (collect($isi)->filter(fn ($v) => $v !== null)->isEmpty()) {
+            return redirect()->route('rooms.detail', $id);   // tidak ada yang diisi: tidak ada yang disimpan
+        }
+
+        if ($draft) {
+            $draft->update($isi);
+        } else {
+            Peminjaman::create($isi + [
+                'id_mahasiswa' => $this->idMahasiswa(),
+                'id_ruangan'   => $id,
+                'status'       => 'draft',
+            ]);
+        }
+
+        return redirect()->route('bookings.filter', 'pending')->with('status', 'Draft tersimpan.');
+    }
+
     // Popup "timpa": buang draft lama ruangan ini, lalu mulai form kosong.
     public function timpaDraft(int $id)
     {
@@ -348,28 +506,40 @@ class PeminjamanController extends Controller
         return redirect()->route('booking.form', $id);
     }
 
-    // UC-09 (Thoriq) -> pages.booking_melampirkan_dokumenpendukung
+    // UC-09 (Thoriq) -> pages.booking_melampirkan_dokumenpendukung (layar saja pada diagram, tanpa pesan controller)
     public function halamanDokumen(int $id)
     {
         $ruangan = Ruangan::findOrFail($id);
         $draft = $this->draftSaya($id);
-        if (! $draft) {
-            return redirect()->route('booking.form', $id);
+        if (! $draft || ! $this->draftLengkap($draft)) {
+            return redirect()->route('booking.form', ['id' => $id, 'lanjut' => $draft ? 1 : null]);
         }
 
         return view('pages.booking.booking_melampirkan_dokumenpendukung', $this->dataDokumen($ruangan, $draft));
     }
 
     // UC-09 (Thoriq): simpan berkas. Slot yang tidak diisi memakai dokumen lama. Jenis sama = ganti file lama.
+    // Diagram awal: "Mengunggah Dokumen Surat Peminjaman v1.0".
+    //   1: Klik Upload File KTM/KTP      -> 1.1: Kirim berkas KTM/KTP
+    //   1.1.1: uploadDokumen()           <- method ini
+    //   1.1.1.1: simpan(berkas)  -> 1.1.1.2: Tersimpan -> 1.1.2: Berhasil
+    //   1.2: Tampilkan hasil upload -> 1.3: Berkas terunggah
+    //   2 / 2.1 / 2.1.1 ... 2.3: urutan yang sama untuk Surat Kegiatan
+    // CATATAN (beda dari diagram awal): diagram mengunggah satu berkas per klik (dua kali pemanggilan
+    //   uploadDokumen). Di kode satu kiriman form membawa kedua berkas sekaligus, lalu loop menyimpan
+    //   masing-masing. Alasan: layar Melampirkan Dokumen memiliki satu tombol Continue untuk dua slot,
+    //   sehingga satu request lebih sederhana dan disimpan dalam satu transaksi (gagal satu = gagal semua).
     public function uploadDokumen(Request $request, int $id)
     {
         Ruangan::findOrFail($id);
         $draft = $this->draftSaya($id);
-        if (! $draft) {
-            return redirect()->route('booking.form', $id);
+        if (! $draft || ! $this->draftLengkap($draft)) {
+            return redirect()->route('booking.form', ['id' => $id, 'lanjut' => $draft ? 1 : null]);
         }
 
         $ada = $draft->dokumen()->get()->keyBy('jenis_dokumen');
+        // CATATAN (tambahan): validasi tipe (PDF/JPG/PNG) dan ukuran maksimal 5 MB tidak digambar.
+        //   Alasan: aturan dari spesifikasi kebutuhan; mencegah berkas yang tidak bisa dibuka TU.
         $aturan = [];
         foreach (self::JENIS_DOKUMEN as $jenis) {
             $aturan[$jenis] = [$ada->has($jenis) ? 'nullable' : 'required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'];
@@ -384,6 +554,7 @@ class PeminjamanController extends Controller
         ], ['ktm_ktp' => 'KTM/KTP', 'surat_kegiatan' => 'Surat Peminjaman']);
 
         $pathLama = [];
+        // 1.1.1.1 / 2.1.1.1: simpan(berkas) untuk tiap jenis dokumen
         DB::transaction(function () use ($request, $draft, $ada, &$pathLama) {
             foreach (self::JENIS_DOKUMEN as $jenis) {
                 if (! $request->hasFile($jenis)) {
@@ -409,28 +580,46 @@ class PeminjamanController extends Controller
         // File lama dihapus setelah transaksi berhasil
         Storage::disk('local')->delete($pathLama);
 
+        // 1.1.2 / 2.1.2: Berhasil -> 1.2 / 2.2: Tampilkan hasil upload
+        // CATATAN (beda dari diagram awal): diagram kembali ke halaman upload ("Berkas terunggah"). Di kode
+        //   setelah berhasil langsung ke Ringkasan Peminjaman (UC-11). Alasan: ScreenList menyambungkan
+        //   Continue ke ringkasan; halaman berkas terunggah tetap dapat dibuka dari tautan di ringkasan.
         return redirect()->route('booking.ringkasan', $id);
     }
 
     // UC-10 (Thoriq) -> pages.booking_berkasterunggah (halaman dokumen dengan aksi hapus)
+    // Diagram awal: "Memeriksa Kembali Dokumen Peminjaman v1.0".
+    //   1.1.1.3: ambilDokumen()      <- method ini
+    //   1.1.1.4: Data berkas
+    //   1.2: Tampilkan daftar berkas -> 1.3: Daftar berkas tampil
     public function ambilDokumen(int $id)
     {
         $ruangan = Ruangan::findOrFail($id);
         $draft = $this->draftSaya($id);
-        if (! $draft) {
-            return redirect()->route('booking.form', $id);
+        if (! $draft || ! $this->draftLengkap($draft)) {
+            return redirect()->route('booking.form', ['id' => $id, 'lanjut' => $draft ? 1 : null]);
         }
 
+        // 1.1.1.4: Data berkas (daftar dokumen milik draft)
         return view('pages.booking.booking_berkasterunggah', $this->dataDokumen($ruangan, $draft));
     }
 
     // UC-10 (Thoriq): hapus satu dokumen (baris database dan filenya), lalu muat ulang halaman.
+    // Diagram awal:
+    //   1: Klik ikon hapus -> 1.1: Hapus berkas
+    //   1.1.1: hapusDokumen()        <- method ini
+    //   1.1.1.1: hapus(berkas) -> 1.1.1.2: Terhapus
+    //   1.1.1.3: ambilDokumen() -> 1.1.1.4: Data berkas   (pada kode: redirect ke ambilDokumen)
+    //   1.1.2: Berhasil
+    // CATATAN (beda dari diagram awal): pada diagram hapusDokumen() memanggil ambilDokumen() langsung
+    //   (1.1.1.3). Di kode hapusDokumen() mengarahkan (redirect) ke route yang menjalankan ambilDokumen().
+    //   Alasan: pola Post/Redirect/Get; tanpa itu menekan refresh browser mengulang permintaan hapus.
     public function hapusDokumen(Request $request, int $id)
     {
         Ruangan::findOrFail($id);
         $draft = $this->draftSaya($id);
-        if (! $draft) {
-            return redirect()->route('booking.form', $id);
+        if (! $draft || ! $this->draftLengkap($draft)) {
+            return redirect()->route('booking.form', ['id' => $id, 'lanjut' => $draft ? 1 : null]);
         }
 
         $request->validate(['jenis_dokumen' => 'required|in:'.implode(',', self::JENIS_DOKUMEN)]);
@@ -438,20 +627,25 @@ class PeminjamanController extends Controller
         $dok = $draft->dokumen()->where('jenis_dokumen', $request->input('jenis_dokumen'))->first();
         if ($dok) {
             $path = $dok->path_berkas;
+            // 1.1.1.1: hapus(berkas) + 1.1.1.2: Terhapus
             $dok->delete();
             Storage::disk('local')->delete($path);
         }
 
+        // 1.1.1.3: ambilDokumen() (lewat redirect) -> 1.1.2: Berhasil
         return redirect()->route('booking.dokumen.terunggah', $id);
     }
 
     // UC-11 (Thalia) -> pages.booking_ringkasanpeminjaman
+    // CATATAN (tambahan, tidak ada di diagram awal): diagram UC-11 ("Memesan Ruangan V1.0") dimulai dari
+    //   halaman Summary dan langsung ke Finish Booking. Method ini menyiapkan data halaman ringkasan itu.
+    //   Alasan: ringkasan harus memuat data draft (ruangan, jadwal, dokumen) sebelum user menekan kirim.
     public function ambilDataPeminjaman(int $id)
     {
         $ruangan = Ruangan::with('fasilitas')->findOrFail($id);
         $draft = $this->draftSaya($id);
-        if (! $draft) {
-            return redirect()->route('booking.form', $id);
+        if (! $draft || ! $this->draftLengkap($draft)) {
+            return redirect()->route('booking.form', ['id' => $id, 'lanjut' => $draft ? 1 : null]);
         }
 
         $dokumen = $draft->dokumen()->get();
@@ -468,6 +662,21 @@ class PeminjamanController extends Controller
 
     // UC-11 (Thalia): kirim pengajuan (draft -> pending). Trigger database mengisi tanggal_pengajuan,
     // riwayat, dan notifikasi. Setelah itu {id} di URL berikutnya = id PEMINJAMAN.
+    // Diagram awal: "Memesan Ruangan V1.0".
+    //   3: Klik Finish Booking -> 3.1: Menampilkan konfirmasi pemesanan
+    //   4: Klik Proceed
+    //   4.1: kirimPengajuan()
+    //   4.1.1: simpanPengajuan()        <- method ini
+    //   4.1.1.1: simpan(dataPeminjaman) -> 4.1.1.2: dataTersimpan
+    //   4.1.2: pengajuanBerhasil -> 4.2: pengajuanBerhasil -> 4.3: Request Submitted ditampilkan
+    //   [Cancel] 5 / 5.1: Konfirmasi ditutup
+    // CATATAN (beda dari diagram awal, penamaan): pesan 4.1 (kirimPengajuan) dan 4.1.1 (simpanPengajuan)
+    //   disatukan menjadi satu method simpanPengajuan() di controller. Alasan: kirimPengajuan() hanya
+    //   meneruskan ke simpanPengajuan() tanpa logika, dan Katalog Penamaan mencatat satu method.
+    // CATATAN (beda dari diagram awal, logika): diagram menggambar halaman Payment dan pemilihan metode
+    //   pembayaran (pesan 1.1 s.d. 2). Di kode tidak ada langkah itu (tidak ada route, view, maupun tabel
+    //   pembayaran). Alasan: peminjaman ruangan tidak memproses pembayaran, sehingga setelah Summary user
+    //   langsung menekan Finish Booking.
     public function simpanPengajuan(Request $request, int $id)
     {
         Ruangan::findOrFail($id);
@@ -486,6 +695,9 @@ class PeminjamanController extends Controller
                 : redirect()->route('booking.form', $id);
         }
 
+        // CATATAN (tambahan): tiga pemeriksaan di bawah (dokumen lengkap, jadwal belum lewat, slot belum
+        //   dipakai orang lain) tidak digambar. Alasan: antara membuat draft dan menekan Proceed bisa ada
+        //   jeda lama; data harus dicek ulang sebelum diajukan.
         $jumlahJenis = $draft->dokumen()->distinct()->count('jenis_dokumen');
         if ($jumlahJenis < count(self::JENIS_DOKUMEN)) {
             return redirect()->route('booking.dokumen', $id)
@@ -506,6 +718,8 @@ class PeminjamanController extends Controller
         }
 
         try {
+            // 4.1.1.1: simpan(dataPeminjaman) + 4.1.1.2: dataTersimpan
+            //   (status draft -> pending; trigger database mengisi tanggal_pengajuan, riwayat, notifikasi)
             $draft->update(['status' => 'pending']);
         } catch (QueryException $e) {
             // Pesan dari trigger/aturan database (SQLSTATE 45000)
@@ -513,6 +727,7 @@ class PeminjamanController extends Controller
                 ->withErrors(['kirim' => 'Pengajuan gagal dikirim. '.($e->errorInfo[2] ?? '')]);
         }
 
+        // 4.1.2 / 4.2: pengajuanBerhasil -> 4.3: Request Submitted ditampilkan (lewat route booking.berhasil)
         return redirect()->route('booking.berhasil', $draft->id);
     }
 
@@ -529,10 +744,18 @@ class PeminjamanController extends Controller
 
     // UC-12 Check-In (Thoriq) dan UC-13 Check-Out (Thalia)
     // $aksi = 'checkin' | 'checkout' -> pages.checkin / checkout / berhasilcheckin / berhasilcheckout
+    // Diagram awal: "Check-In Ruangan [Mahasiswa ITS] v1.0" dan "Check-Out Ruangan" (Mahasiswa ITS / Tata Usaha).
+    //   1: Klik tombol Check-In (atau Check-Out) -> 1.1: halaman proses_check_in / proses_check_out tampil
+    // CATATAN (beda dari diagram awal, penamaan): lifeline controller pada diagram bernama AkunController
+    //   (nama sementara saat diagram dibuat). Di kode alurnya ada di PeminjamanController karena yang diubah
+    //   adalah status peminjaman. Alasan: AkunController hanya mengurus login, daftar, dan beranda.
+    // CATATAN (beda dari diagram awal, logika): pesan 1 pada diagram tidak memanggil method. Di kode
+    //   halamannya dibuka lewat halamanRoomState() agar bisa mengarahkan user bila statusnya tidak cocok
+    //   (mis. sudah check-in lalu membuka halaman check-in lagi).
     public function halamanRoomState(int $id, string $aksi)
     {
-        $this->peminjamanSaya($id);   // 404 bila bukan milik user
-        $booking = DB::table('v_peminjaman_tampil')->where('id', $id)->first();
+        $this->cariPeminjaman($id);   // 404 bila bukan milik user
+        $booking = PeminjamanTampil::findOrFail($id);
 
         if ($aksi === 'checkin') {
             if ($booking->status === 'berlangsung') {
@@ -556,13 +779,26 @@ class PeminjamanController extends Controller
     }
 
     // Foto, catatan, dan checklist tidak disimpan (aturan DDL). Trigger menulis riwayat dan notifikasi.
+    // Diagram awal (Check-In; Check-Out identik dengan tombol Check-Out):
+    //   2: Klik tombol Proceed
+    //   2.1: Buka halaman Berhasil Check-In
+    //   2.1.1: updateRoomState()             <- method ini
+    //   2.1.1.1: Update room status          -> Peminjaman::update(status, waktu_checkin/waktu_checkout)
+    //   2.1.1.1.1.1: Load view berhasil_check_in (berhasil_check_out)
+    //   [Klik tombol Cancel] 3 / 3.1: kembali, tidak memanggil method
+    // CATATAN (beda dari diagram awal, logika): nilai $aksi ('checkin'|'checkout') menentukan status asal dan
+    //   tujuan sehingga satu method melayani check-in dan check-out. Alasan: kedua alur identik pada diagram,
+    //   hanya status dan kolom waktunya yang berbeda.
     public function updateRoomState(Request $request, int $id, string $aksi)
     {
-        $p = $this->peminjamanSaya($id);
+        $p = $this->cariPeminjaman($id);
         [$asal, $tujuan, $kolomWaktu] = $aksi === 'checkin'
             ? ['disetujui', 'berlangsung', 'waktu_checkin']
             : ['berlangsung', 'selesai', 'waktu_checkout'];
 
+        // CATATAN (tambahan, tidak ada di diagram awal): tiga penjaga di bawah (kiriman ulang, status tidak
+        //   cocok, jendela waktu check-in). Alasan: tombol Proceed bisa ditekan dua kali, dan aturan bisnis
+        //   membatasi check-in 1 jam sebelum sampai 15 menit setelah jam mulai (StatusPeminjaman::bisaCheckin).
         // Kiriman ulang (klik ganda): aksi sudah berhasil.
         if ($p->status === $tujuan) {
             return redirect()->route($aksi.'.success', $id);
@@ -573,7 +809,7 @@ class PeminjamanController extends Controller
         }
 
         if ($aksi === 'checkin') {
-            $baris = DB::table('v_peminjaman_tampil')->where('id', $id)->first();
+            $baris = PeminjamanTampil::findOrFail($id);
             if (! StatusPeminjaman::bisaCheckin($baris)) {
                 return redirect()->route('checkin', $id)->withErrors([
                     'checkin' => 'Check-in hanya dibuka 1 jam sebelum mulai sampai 15 menit setelah mulai.',
@@ -582,19 +818,24 @@ class PeminjamanController extends Controller
         }
 
         try {
+            // 2.1.1.1: Update room status (UPDATE bersyarat: hanya jika status masih $asal, agar aman dari klik ganda)
             Peminjaman::where('id', $id)->where('status', $asal)
                 ->update(['status' => $tujuan, $kolomWaktu => now()]);
         } catch (QueryException $e) {
             return redirect()->route($aksi, $id)->withErrors([$aksi => $e->errorInfo[2] ?? 'Gagal memperbarui status.']);
         }
 
+        // 2.1.1.1.1.1: Load view berhasil_check_in / berhasil_check_out (lewat route *.success)
         return redirect()->route($aksi.'.success', $id);
     }
 
     // Halaman berhasil check-in / check-out.
+    // Diagram awal: pesan 2.1.1.1.1.1 "Load view berhasil_check_in / berhasil_check_out".
+    // CATATAN (beda dari diagram awal): view dimuat oleh method terpisah ini, bukan langsung dari
+    //   updateRoomState(). Alasan: pola Post/Redirect/Get; refresh halaman berhasil tidak mengulang update status.
     public function berhasilRoomState(int $id, string $aksi)
     {
-        $p = $this->peminjamanSaya($id);
+        $p = $this->cariPeminjaman($id);
 
         if ($aksi === 'checkin') {
             abort_if($p->status !== 'berlangsung', 404);
@@ -606,7 +847,8 @@ class PeminjamanController extends Controller
 
         return view('pages.checkin.berhasilcheckout', [
             'id'          => $p->id,
-            'sudahDiulas' => DB::table('ulasan_peminjaman')->where('id_peminjaman', $p->id)->exists(),
+            // CATATAN (tambahan): penanda sudah diulas menentukan tombol "Review Room" (UC-14) ditampilkan.
+            'sudahDiulas' => UlasanPeminjaman::where('id_peminjaman', $p->id)->exists(),
         ]);
     }
 }

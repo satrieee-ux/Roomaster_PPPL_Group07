@@ -13,7 +13,7 @@
         <span class="self-center rounded-full bg-grey-800 px-3 py-1 text-[12px] leading-4 font-medium text-white">{{ $m['tanggal'] }}</span>
         @php $tanggalSebelumnya = $m['tanggal']; @endphp
       @endif
-      <x-chat_bubble :side="$m['side']" :text="$m['text']" :time="$m['time']" :avatar="$m['avatar'] ?? null" :read="$m['read']" />
+      <x-chat_bubble :side="$m['side']" :text="$m['text']" :time="$m['time']" :avatar="$m['avatar'] ?? null" :read="$m['read']" :lampiran="$m['lampiran'] ?? null" />
     @empty
       <p class="py-10 text-center text-[14px] leading-5 font-normal text-grey-500">Belum ada pesan. Mulai percakapan di bawah.</p>
     @endforelse
@@ -21,6 +21,7 @@
 
   <div class="sticky bottom-0 z-30">
     <x-form_error name="isi_pesan" class="bg-grey-50 px-6 py-1" />
+    <x-form_error name="lampiran" class="bg-grey-50 px-6 py-1" />
     <x-component_chatbar :action="$sendUrl" />
   </div>
 </div>

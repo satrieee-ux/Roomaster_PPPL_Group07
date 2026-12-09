@@ -3,13 +3,21 @@
 // Dibuat oleh: Anastasia Azzahra Rafif (5026241036)
 // UC-15 Mengirim Pesan (buka percakapan), UC-16 Melihat Daftar Percakapan
 // Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), tambah prefix pages. pada view
+//
+// Acuan: sequence diagram awal (CDR) "Melihat Daftar Percakapan v1.0" dan "Mengirim Pesan v1.0"
+// (folder Drive "Pesan"). Nomor di komentar = nomor pesan pada gambar diagram. Hal yang berbeda dari
+// diagram ditandai "CATATAN" + alasannya. Akses data memakai Eloquent ORM (tanpa DB::table).
 
 namespace App\Http\Controllers;
 
 use App\Models\InformasiTu;
+use App\Models\Mahasiswa;
+use App\Models\Notifikasi;
+use App\Models\Percakapan;
+use App\Models\Pesan;
+use App\Models\PesanTu;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class ChatController extends Controller
 {
@@ -20,25 +28,30 @@ class ChatController extends Controller
     }
 
     // UC-16: daftar percakapan. Lawan bicara = mahasiswa_its (guide 5.7)
+    // Diagram awal "Melihat Daftar Percakapan v1.0":
+    //   1: klik ikon pesan -> 1.1: buka halaman daftar percakapan
+    //   1.1.1: ambilDaftarPercakapan()            <- method ini
+    //   1.1.1.1: getPercakapan() -> 1.1.1.1.1: daftarPercakapan() -> 1.1.1.1.1.1: daftarPercakapan()
+    //   1.1.1.1.1.1.1: load view -> 1.1.1.1.1.1.1.1: tampilkan daftar percakapan
+    // getPercakapan() (pesan ke kelas Percakapan) ada di model App\Models\Percakapan, sesuai diagram.
+    // CATATAN (tambahan, tidak ada di diagram): tiap baris memuat pesan terakhir, jumlah belum dibaca, dan
+    //   foto lawan bicara, serta digabung dengan percakapan PIC TU (percakapanTu). Alasan: kartu daftar
+    //   percakapan pada ScreenList menampilkan pratinjau, jam, dan badge belum dibaca.
     public function ambilDaftarPercakapan()
     {
         $me = $this->mahasiswaId();
 
-        $conversations = DB::table('percakapan as p')
-            ->where(fn ($q) => $q->where('p.id_mahasiswa_1', $me)->orWhere('p.id_mahasiswa_2', $me))
-            ->get()
+        // 1.1.1.1: getPercakapan() + 1.1.1.1.1: daftarPercakapan
+        $conversations = Percakapan::getPercakapan($me)
             ->map(function ($p) use ($me) {
-                $otherId = $p->id_mahasiswa_1 == $me ? $p->id_mahasiswa_2 : $p->id_mahasiswa_1;
-                $other   = DB::table('mahasiswa_its')->where('id', $otherId)->first();
+                $other   = Mahasiswa::find($p->idLawan($me));
 
                 // ASSUMPTION: kolom pesan.id_percakapan
-                $last = DB::table('pesan')
-                    ->where('id_percakapan', $p->id)
+                $last = Pesan::where('id_percakapan', $p->id)
                     ->orderByDesc('waktu_kirim')
                     ->first();
 
-                $unread = DB::table('pesan')
-                    ->where('id_percakapan', $p->id)
+                $unread = Pesan::where('id_percakapan', $p->id)
                     ->where('id_pengirim', '!=', $me)
                     ->where('sudah_dibaca', 0)
                     ->count();
@@ -47,7 +60,7 @@ class ChatController extends Controller
                     'id'      => $p->id,
                     'name'    => $other->nama ?? 'Unknown',
                     'avatar'  => $other->foto_profil ?? null,
-                    'preview' => $last->isi_pesan ?? '',
+                    'preview' => $this->pratinjau($last),
                     'time'    => $last ? Carbon::parse($last->waktu_kirim)->format('H:i') : '',
                     'unread'  => $unread,
                     'sort'    => $last->waktu_kirim ?? '',
@@ -58,29 +71,32 @@ class ChatController extends Controller
             ->sortByDesc('sort')
             ->values()
             ->all();
+        // 1.1.1.1.1.1: daftarPercakapan() (hasil diurutkan: percakapan terbaru di atas)
 
         // Daftar kontak untuk tombol New Message: PIC TU beserta ruangan yang dipegang.
         $kontakTu = InformasiTu::with(['ruangan' => fn ($q) => $q->orderBy('kode_ruangan')])
             ->orderBy('nama')->get();
 
+        // 1.1.1.1.1.1.1: load view -> 1.1.1.1.1.1.1.1: tampilkan daftar percakapan
         return view('pages.inbox.percakapan', compact('conversations', 'kontakTu'));
     }
 
     // Percakapan dengan PIC TU yang sudah pernah dikirimi pesan.
     private function percakapanTu(int $me)
     {
-        return DB::table('pesan_tu AS m')
-            ->join('informasi_tu AS t', 't.id', '=', 'm.id_tu')
-            ->where('m.id_mahasiswa', $me)
-            ->orderByDesc('m.waktu_kirim')
-            ->orderByDesc('m.id')
-            ->get(['m.id_tu', 'm.isi_pesan', 'm.waktu_kirim', 't.nama', 't.foto_profil'])
+        // CATATAN (tambahan, tidak ada di diagram awal): percakapan dengan PIC TU. Alasan: ScreenList menambah
+        //   tombol New Message ke PIC TU; datanya di tabel pesan_tu, terpisah dari percakapan antar mahasiswa.
+        return PesanTu::with('tu:id,nama,foto_profil')
+            ->where('id_mahasiswa', $me)
+            ->orderByDesc('waktu_kirim')
+            ->orderByDesc('id')
+            ->get()
             ->unique('id_tu')
             ->map(fn ($m) => [
                 'id'      => 'tu-'.$m->id_tu,
-                'name'    => $m->nama,
-                'avatar'  => $m->foto_profil,
-                'preview' => $m->isi_pesan,
+                'name'    => $m->tu->nama,
+                'avatar'  => $m->tu->foto_profil,
+                'preview' => $this->pratinjau($m),
                 'time'    => Carbon::parse($m->waktu_kirim)->format('H:i'),
                 'unread'  => 0,
                 'sort'    => $m->waktu_kirim,
@@ -90,17 +106,19 @@ class ChatController extends Controller
     }
 
     // Ruang chat dengan PIC TU. Simulasi: pesan tersimpan, tidak ada balasan.
+    // CATATAN (tambahan, tidak ada di diagram awal): diagram "Mengirim Pesan [Tata Usaha]" menggambar TU
+    //   sebagai pihak yang membalas. Di kode TU disimulasikan (tanpa akun), jadi halaman ini hanya menampilkan
+    //   pesan yang pernah dikirim user. Alasan: tidak ada login TU di sistem.
     public function showTu(int $idTu)
     {
         $me = $this->mahasiswaId();
         $tu = InformasiTu::with('ruangan')->findOrFail($idTu);
-        $meAvatar = DB::table('mahasiswa_its')->where('id', $me)->value('foto_profil');
+        $meAvatar = Mahasiswa::where('id', $me)->value('foto_profil');
 
-        $messages = DB::table('pesan_tu')
-            ->where('id_mahasiswa', $me)->where('id_tu', $idTu)
+        $messages = PesanTu::where('id_mahasiswa', $me)->where('id_tu', $idTu)
             ->orderBy('waktu_kirim')->orderBy('id')
             ->get()
-            ->map(fn ($m) => $this->gelembung('out', $m->isi_pesan, $m->waktu_kirim, $meAvatar, false))
+            ->map(fn ($m) => $this->gelembung('out', $m->isi_pesan, $m->waktu_kirim, $meAvatar, false, $this->lampiran($m)))
             ->all();
 
         $kode = $tu->ruangan->pluck('kode_ruangan')->sort()->implode(', ');
@@ -114,8 +132,34 @@ class ChatController extends Controller
         ]);
     }
 
+    // Data lampiran untuk gelembung (null bila pesan tanpa lampiran).
+    // CATATAN (tambahan, tidak ada di diagram awal): lampiran gambar/PDF pada chat. Lihat PesanController::bacaPesan().
+    private function lampiran($m): ?array
+    {
+        if (! $m->lampiran_path) {
+            return null;
+        }
+
+        return [
+            'url'    => asset('storage/'.$m->lampiran_path),
+            'jenis'  => $m->lampiran_jenis,
+            'nama'   => $m->lampiran_nama,
+            'ukuran' => (int) $m->lampiran_ukuran,
+        ];
+    }
+
+    // Teks pratinjau di daftar percakapan: isi pesan, atau nama lampiran bila pesannya hanya lampiran.
+    private function pratinjau($m): string
+    {
+        if (! $m) {
+            return '';
+        }
+
+        return $m->isi_pesan !== '' ? $m->isi_pesan : 'Lampiran: '.$m->lampiran_nama;
+    }
+
     // Satu gelembung untuk x-chat_bubble. dibaca: null = pesan masuk.
-    private function gelembung(string $sisi, string $isi, string $waktu, ?string $avatar, ?bool $dibaca): array
+    private function gelembung(string $sisi, string $isi, string $waktu, ?string $avatar, ?bool $dibaca, ?array $lampiran = null): array
     {
         $w = Carbon::parse($waktu);
 
@@ -126,37 +170,41 @@ class ChatController extends Controller
             'tanggal' => $w->isToday() ? 'Today' : ($w->isYesterday() ? 'Yesterday' : $w->translatedFormat('l, d M Y')),
             'avatar'  => $avatar,
             'read'    => $dibaca,
+            'lampiran' => $lampiran,
         ];
     }
 
     // UC-15: buka satu percakapan, tandai pesan lawan sudah dibaca
+    // Diagram awal "Mengirim Pesan v1.0":
+    //   1: Klik tombol Chat -> 1.1: Buka halaman Mengirim pesan dengan peminjam   <- method ini (menampilkan halaman)
+    //   1.1.1.1.1.1: Load view mengirim pesan (setelah addMessage() di PesanController)
+    // CATATAN (tambahan, tidak ada di diagram): membuka percakapan menandai pesan lawan dan notifikasi
+    //   "pesan baru" dari lawan itu sudah dibaca. Alasan: badge belum dibaca di daftar percakapan dan di
+    //   ikon pesan harus turun setelah percakapan dibuka.
+    // CATATAN (beda dari diagram awal, penamaan): diagram menamai halaman ini lewat pesan 1.1 tanpa method;
+    //   di kode bernama show(). Alasan: konvensi resource controller Laravel untuk menampilkan satu data.
     public function show(int $id)
     {
         $me = $this->mahasiswaId();
 
-        $p = DB::table('percakapan')
-            ->where('id', $id)
-            ->where(fn ($q) => $q->where('id_mahasiswa_1', $me)->orWhere('id_mahasiswa_2', $me))
-            ->first();
+        // CATATAN (tambahan): hanya peserta percakapan yang boleh membuka; selain itu 404.
+        $p = Percakapan::milik($me)->where('id', $id)->first();
         abort_if(! $p, 404);
 
-        $otherId  = $p->id_mahasiswa_1 == $me ? $p->id_mahasiswa_2 : $p->id_mahasiswa_1;
-        $other    = DB::table('mahasiswa_its')->where('id', $otherId)->first();
-        $meAvatar = DB::table('mahasiswa_its')->where('id', $me)->value('foto_profil');
+        $other    = Mahasiswa::find($p->idLawan($me));
+        $meAvatar = Mahasiswa::where('id', $me)->value('foto_profil');
 
-        DB::table('pesan')
-            ->where('id_percakapan', $id)
+        Pesan::where('id_percakapan', $id)
             ->where('id_pengirim', '!=', $me)
             ->where('sudah_dibaca', 0)
             ->update(['sudah_dibaca' => 1]);
 
         // Notifikasi "pesan baru" dari lawan bicara ini dianggap sudah dibaca.
-        DB::table('notifikasi')
-            ->where('id_mahasiswa', $me)->where('kategori', 'pesan')->where('sudah_dibaca', 0)
+        Notifikasi::milik($me)->where('kategori', 'pesan')->belumDibaca()
             ->where('judul', mb_substr('Pesan baru dari '.($other->nama ?? ''), 0, 100))
             ->update(['sudah_dibaca' => 1]);
 
-        $rows = DB::table('pesan')->where('id_percakapan', $id)->orderBy('waktu_kirim')->orderBy('id')->get();
+        $rows = Pesan::where('id_percakapan', $id)->orderBy('waktu_kirim')->orderBy('id')->get();
 
         $messages = $rows->map(function ($m) use ($me, $meAvatar, $other) {
             $keluar = $m->id_pengirim == $me;
@@ -167,6 +215,7 @@ class ChatController extends Controller
                 $m->waktu_kirim,
                 $keluar ? $meAvatar : ($other->foto_profil ?? null),
                 $keluar ? (bool) $m->sudah_dibaca : null,
+                $this->lampiran($m),
             );
         })->all();
 

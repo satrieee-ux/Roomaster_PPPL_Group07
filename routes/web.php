@@ -129,6 +129,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/booking/{id}', [PeminjamanController::class, 'isiFormulir'])->whereNumber('id')->name('booking.form');        // [tambahan]
     Route::get('/booking/{id}/tanggal', [PeminjamanController::class, 'cekKetersediaan'])->whereNumber('id')->name('booking.tanggal');
     Route::post('/booking/{id}', [PeminjamanController::class, 'simpanDraft'])->whereNumber('id')->name('booking.store');   // [tambahan] simpan draft
+    Route::post('/booking/{id}/keluar', [PeminjamanController::class, 'simpanDraftKeluar'])->whereNumber('id')->name('booking.keluar'); // [tambahan] Back/X: Save as Draft
     Route::post('/booking/{id}/timpa', [PeminjamanController::class, 'timpaDraft'])->whereNumber('id')->name('booking.timpa'); // [tambahan] buang draft lama, mulai baru
 
     // UC-09 dan UC-10 (Thoriq): dokumen pendukung
@@ -153,6 +154,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/checkout/{id}/berhasil', [PeminjamanController::class, 'berhasilRoomState'])->defaults('aksi', 'checkout')->whereNumber('id')->name('checkout.success');  // [tambahan]
 
     // UC-14 (Thalia): ulasan, hanya setelah booking selesai
-    Route::post('/bookings/{id}/ulasan', [UlasanController::class, 'addReview'])->whereNumber('id')->name('ulasan.store');
+    Route::post('/bookings/{id}/ulasan', [UlasanController::class, 'updateRoomState'])->whereNumber('id')->name('ulasan.store');
 });
 // ===== Akhir kerangka UC-06 s.d. UC-14 =====

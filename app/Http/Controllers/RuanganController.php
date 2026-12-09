@@ -7,13 +7,25 @@
 namespace App\Http\Controllers;
 
 use App\Models\Fasilitas;
+use App\Models\KetersediaanRuangan;
+use App\Models\Peminjaman;
 use App\Models\Ruangan;
+use App\Models\UlasanRuangan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 // RuanganController: dashboard Rooms (All / SKPB / Departemen / Favorites), pencarian, dan detail ruangan.
 // Nama method mengikuti README sequence diagram. [tambahan] = tidak ada di diagram.
+//
+// Acuan: sequence diagram awal (CDR) di folder Drive "Rooms" (Melihat Dashboard), "Searching" (Mencari Ruangan),
+// dan "Room Detail" (Memeriksa Informasi & Fasilitas; Membaca Ulasan). Nomor di komentar (mis. 2.1.1.1)
+// = nomor pesan pada gambar diagram. Hal yang berbeda dari diagram ditandai "CATATAN" + alasannya.
+// Semua akses data memakai Eloquent ORM (tanpa DB::table).
+//
+// CATATAN umum (beda dari diagram awal, penamaan): diagram menutup alur dengan pesan "showDashboardSkpb()",
+//   "showDashboardDepartemen()", "showRoomDetail()", "showSearchResult()" dari controller ke halaman (view).
+//   Di kode pesan itu adalah return view(...) di akhir tiap method, bukan method tersendiri.
+//   Alasan: di Laravel menampilkan halaman cukup dengan return view(), method tambahan hanya meneruskan.
 class RuanganController extends Controller
 {
     // Rentang kapasitas di Pop up Filter => [minimal, maksimal]
@@ -29,8 +41,16 @@ class RuanganController extends Controller
     private const JAM_TUTUP = 19;
 
     // Tab All: ruangan paling sering dipinjam + semua ruangan
+    // Diagram awal "Melihat Dashboard (Menu Utama)":
+    //   1: Klik tombol rooms -> 1.1: index() -> 1.1.1: index()
+    //   1.1.1.1: ambil data ruangan -> 1.1.1.2: data ruangan diterima -> 1.1.1.3: daftar ruangan
+    //   1.1.1.3.1: tampilkan halaman rooms -> 1.1.1.3.1.1: Halaman rooms tampil
+    // CATATAN (beda dari diagram awal): data dibagi dua daftar, "sering dipinjam" (6 teratas) dan semua ruangan,
+    //   serta ditandai favorit (tandaiFavorit). Alasan: layar Rooms pada ScreenList punya dua bagian itu.
     public function index()
     {
+        // 1.1.1.1: ambil data ruangan + 1.1.1.2: data ruangan diterima (1.1.1.3: daftar ruangan)
+        // 1.1.1.3.1: tampilkan halaman rooms
         return view('pages.rooms.rooms', [
             'sering'  => Ruangan::tandaiFavorit($this->palingSeringDipinjam(6)),
             'ruangan' => Ruangan::tandaiFavorit(Ruangan::orderBy('kode_ruangan')->get()),
@@ -38,37 +58,65 @@ class RuanganController extends Controller
     }
 
     // Tab SKPB: data_ruangan.kategori = 'skpb'
+    // Diagram awal: 2: klik tombol skpb -> 2.1: filterBySkpb() -> 2.1.1: filterBySkpb()
+    //   2.1.1.1: ambil daftar ruangan dengan filter skpb -> 2.1.1.1.1: daftar ruangan skpb
+    //   2.1.1.1.1.1: Daftar ruangan skpb -> 2.1.1.1.1.1.1: showDashboardSkpb() -> dashboard skpb tampil
+    // [opt] 3: klik tombol all -> 3.1: kembali ke halaman rooms (route /rooms, method index())
     public function filterBySkpb()
     {
+        // 2.1.1.1: ambil daftar ruangan dengan filter skpb (dataKategori) + 2.1.1.1.1.1.1: showDashboardSkpb()
         return view('pages.rooms.rooms_skpb', $this->dataKategori('skpb'));
     }
 
     // Tab Departemen: data_ruangan.kategori = 'departemen'
+    // Diagram awal: 4: klik tombol departemen -> 4.1: filterByDepartemen() -> 4.1.1: filterByDepartemen()
+    //   4.1.1.1: ambil daftar ruangan dengan filter departemen -> 4.1.1.2: daftar ruangan departemen diterima
+    //   4.1.1.3: Daftar Ruangan Departemen -> 4.1.1.3.1: showDashboardDepartemen()
+    //   4.1.1.3.1.1: dashboard departemen tampil
     public function filterByDepartemen()
     {
+        // 4.1.1.1 / 4.1.1.2: ambil daftar ruangan departemen (dataKategori) + 4.1.1.3.1: showDashboardDepartemen()
         return view('pages.rooms.rooms_departemen', $this->dataKategori('departemen'));
     }
 
     // Tab Favorites: ruangan_favorit milik mahasiswa yang login
+    // Diagram awal: 6: klik tombol favorites -> 6.1: filterByFavorites() -> 6.1.1: filterByFavorites()
+    //   6.1.1.1: ambil daftar ruangan dengan filter favorites -> 6.1.1.2: daftar ruangan favorites diterima
+    //   6.1.1.3: Daftar ruangan favorites -> 6.1.1.3.1: showDashboardFavorites()
+    //   6.1.1.3.1.1: Dashboard favorites tampil
     public function filterByFavorites()
     {
+        // 6.1.1.1 / 6.1.1.2: ambil ruangan favorit milik mahasiswa yang login (relasi Mahasiswa::favorit)
         $favorit = Auth::user()->mahasiswa->favorit()->orderBy('kode_ruangan')->get();
 
         return view('pages.rooms.rooms_fav', ['favorit' => Ruangan::tandaiFavorit($favorit)]);
     }
 
     // Detail ruangan (tab About)
+    // Diagram awal "Memeriksa Informasi & Fasilitas Ruangan" (v1.0 dan v2.0):
+    //   1: Klik salah satu ruangan (atau tombol Book Now) -> 1.1 / 2.1: showDetail()   (v2.0: bukaDetailRuangan(idRuangan))
+    //   2.1.1: showDetail()                                              <- method ini
+    //   2.1.1.1: Ambil informasi ruangan yang dipilih beserta fasilitasnya
+    //   2.1.1.2: Informasi ruangan dan fasilitas diterima -> 2.1.1.3: informasi ruangan dan fasilitas
+    //   2.1.1.3.1: showRoomDetail() -> 2.1.1.3.1.1: Informasi dan fasilitas ruangan tampil
+    // CATATAN (beda dari diagram awal, penamaan): diagram v2.0 menamai pesan ke controller showRuangan(idRuangan)
+    //   dan v1.0 showDetail(). Kode memakai showDetail() sesuai versi v1.0 dan Katalog Penamaan.
+    // CATATAN (tambahan, tidak ada di diagram): rating rata-rata, jumlah ulasan, penanda "Now Available",
+    //   dan status favorit ikut diambil. Alasan: header halaman Room Detail menampilkan keempatnya.
     public function showDetail($id)
     {
+        // 2.1.1.1: Ambil informasi ruangan beserta fasilitasnya (dan PIC) + 2.1.1.2: diterima
         $ruangan = Ruangan::with(['fasilitas', 'pic'])->findOrFail($id);
 
-        // Rating rata-rata dan jumlah ulasan dari view v_ulasan_ruangan
-        $ulasan = DB::table('v_ulasan_ruangan')->where('id_ruangan', $id);
+        // Rating rata-rata dan jumlah ulasan dari view v_ulasan_ruangan (model UlasanRuangan)
+        $ulasan = UlasanRuangan::where('id_ruangan', $id);
         $jumlahUlasan = $ulasan->count();
         $rataRating = $jumlahUlasan > 0 ? round($ulasan->avg('rating'), 1) : 0;
 
         // "Now Available": 1 = tidak ada peminjaman disetujui/berlangsung saat ini
-        $tersedia = DB::table('v_ketersediaan_ruangan')->where('id_ruangan', $id)->value('tersedia_sekarang');
+        $tersedia = KetersediaanRuangan::where('id_ruangan', $id)->value('tersedia_sekarang');
+
+        // 2.1.1.3: informasi ruangan dan fasilitas -> 2.1.1.3.1: showRoomDetail()
 
         return view('pages.rooms.room_detail', [
             'ruangan'      => $ruangan,
@@ -80,12 +128,28 @@ class RuanganController extends Controller
     }
 
     // Ulasan ruangan. Screen pages/room_reviews milik Thalia; di sini hanya menyiapkan datanya.
+    // Diagram awal "Membaca Ulasan Pengguna Ruangan v1.0" (UC-05):
+    //   1: Klik tab Reviews
+    //   1.1: bukaReviews(idRuangan)
+    //   1.1.1: reviews(idRuangan)                          <- method ini
+    //   1.1.1.1: cariPeminjamanRuangan(idRuangan) -> 1.1.1.2: daftarPeminjaman
+    //   1.1.1.3: ambilUlasanPeminjaman(daftarPeminjaman) -> 1.1.1.4: daftarUlasan
+    //   1.1.1.5: ambilProfilPengguna(daftarUlasan) -> 1.1.1.6: daftarPengulas
+    //   1.1.1.7: renderReviews(daftarUlasan, dataPengulas) -> 1.1.1.7.1: Top Reviews dan Daftar Ulasan ditampilkan
+    // CATATAN (beda dari diagram awal, logika): diagram menggambar empat langkah terpisah (cari peminjaman ->
+    //   ambil ulasan -> ambil profil pengguna -> render). Di kode keempatnya dilakukan satu query ke view
+    //   v_ulasan_ruangan (model UlasanRuangan) yang sudah menggabungkan ulasan_peminjaman, peminjaman, dan
+    //   profil pengulas. Alasan: satu query lebih ringan daripada tiga round-trip, dan hasilnya sama.
+    // CATATAN (beda dari diagram awal, penamaan): cariPeminjamanRuangan, ambilUlasanPeminjaman, dan
+    //   ambilProfilPengguna tidak menjadi method; wujudnya adalah view v_ulasan_ruangan di database.
     public function reviews($idRuangan)
     {
         $ruangan = Ruangan::findOrFail($idRuangan);
-        $ulasan = DB::table('v_ulasan_ruangan')->where('id_ruangan', $idRuangan);
-        $tersedia = DB::table('v_ketersediaan_ruangan')->where('id_ruangan', $idRuangan)->value('tersedia_sekarang');
+        // 1.1.1.1 s.d. 1.1.1.6: peminjaman ruangan -> ulasan -> profil pengulas (satu view, lihat catatan)
+        $ulasan = UlasanRuangan::where('id_ruangan', $idRuangan);
+        $tersedia = KetersediaanRuangan::where('id_ruangan', $idRuangan)->value('tersedia_sekarang');
 
+        // 1.1.1.7: renderReviews(daftarUlasan, dataPengulas) + 1.1.1.7.1: Top Reviews dan Daftar Ulasan ditampilkan
         return view('pages.rooms.room_reviews', [
             'ruangan'      => $ruangan,
             // Top Reviews: rating tertinggi, lalu yang terbaru, ambil 3
@@ -98,7 +162,7 @@ class RuanganController extends Controller
         ]);
     }
 
-    // [tambahan] Tombol hati: kalau belum favorit -> simpan, kalau sudah -> hapus (tabel ruangan_favorit)
+    // [tambahan] (tidak ada di diagram awal) Tombol hati: kalau belum favorit -> simpan, kalau sudah -> hapus (tabel ruangan_favorit)
     public function toggleFavorite($id)
     {
         Ruangan::findOrFail($id); // pastikan ruangan ada
@@ -112,6 +176,11 @@ class RuanganController extends Controller
     // ---------------------------------------------------------------
 
     // Halaman awal pencarian
+    // Diagram awal "Mencari Ruangan (Explore Rooms) & Melihat Hasil Pencarian":
+    //   1: Klik tombol search -> 1.1: showSearch() -> 1.1.1: showSearch()
+    //   1.1.3: showSearchPage() -> 1.1.3.1: Halaman search tampil
+    // CATATAN (tambahan): daftar "terakhir dipinjam", "untuk Anda" (rekomendasi), dan daftar fasilitas untuk
+    //   popup filter ikut disiapkan. Alasan: ScreenList halaman search memuat ketiganya.
     public function showSearch(Request $request)
     {
         $this->bersihkanKriteria($request);
@@ -129,6 +198,18 @@ class RuanganController extends Controller
     //   kolom Search + Enter -> searchByName, Pop up Filter Apply -> searchByFilter,
     //   Pop up Datepicker Apply -> searchByDate.
     // Ketiganya memakai tampilkanHasil() agar kriteria yang sudah dipilih tetap digabung.
+    // Diagram awal: 5: isi kapasitas, fasilitas, tipe ruangan -> 6: klik Apply
+    //   6.1: search -> 6.1.1: searchByFilter() -> 6.1.1.1: ambil ruangan sesuai filter -> 6.1.1.1.1: informasi
+    //   6.1.1.1.1.1: Hasil pencarian -> 6.1.1.1.1.1.1: showSearchResult()
+    //   11: klik Apply (datepicker) -> 11.1: searchByDate() -> 11.1.1.1: ambil ruangan berdasarkan tanggal dan bulan
+    //   11.1.1.3: Hasil pencarian -> 11.1.1.3.1: showSearchResult() -> 11.1.1.3.1.1: Hasil pencarian tampil
+    // CATATAN (beda dari diagram awal, logika): diagram menggambar searchByFilter dan searchByDate sebagai dua
+    //   alur terpisah dengan "Alur berlanjut seperti langkah 5 dan 6 / 10 dan 11". Di kode ketiganya
+    //   (termasuk searchByName) memakai satu pembangun query tampilkanHasil() yang menggabungkan SEMUA kriteria di URL.
+    //   Alasan: user bisa menggabungkan nama, filter, dan tanggal; alur terpisah akan menghapus kriteria
+    //   sebelumnya setiap kali satu kriteria baru dipilih.
+    // CATATAN (tambahan, tidak ada di diagram): searchByName() untuk kolom Search + Enter. Alasan: ScreenList
+    //   memiliki kolom pencarian teks, sedangkan diagram hanya menggambar popup Filter dan Datepicker.
     public function searchByName(Request $request)
     {
         return $this->tampilkanHasil($request);
@@ -192,6 +273,7 @@ class RuanganController extends Controller
         }
 
         // 5) Tanggal: buang ruangan yang sudah penuh di tanggal itu
+        //    (11.1.1.1: ambil ruangan berdasarkan tanggal)
         if ($tanggal) {
             $penuh = $this->ruanganPenuh($tanggal);
             if ($penuh) {
@@ -199,11 +281,13 @@ class RuanganController extends Controller
             }
         }
 
+        // 6.1.1.1: ambil ruangan sesuai filter + 6.1.1.1.1.1: Hasil pencarian
         $hasil = $query->orderBy('kode_ruangan')->get();
 
         // "More For You": rekomendasi yang tidak ada di hasil
         $lainnya = Ruangan::rekomendasi()->whereNotIn('data_ruangan.id', $hasil->pluck('id'))->take(4)->get();
 
+        // 6.1.1.1.1.1.1 / 11.1.1.3.1: showSearchResult()
         return view('pages.search.melihat_hasil_search', [
             'hasil'     => Ruangan::tandaiFavorit($hasil),
             'lainnya'   => Ruangan::tandaiFavorit($lainnya),
@@ -258,8 +342,7 @@ class RuanganController extends Controller
     // Ruangan dengan jumlah peminjaman terbanyak (status yang benar-benar terjadi/terjadwal)
     private function palingSeringDipinjam(int $jumlah)
     {
-        $hitung = DB::table('peminjaman')
-            ->select('id_ruangan', DB::raw('COUNT(*) AS total'))
+        $hitung = Peminjaman::selectRaw('id_ruangan, COUNT(*) AS total')
             ->whereIn('status', ['disetujui', 'berlangsung', 'selesai'])
             ->groupBy('id_ruangan');
 
@@ -275,8 +358,7 @@ class RuanganController extends Controller
     // Slot dianggap terpakai hanya bila status 'disetujui' atau 'berlangsung' (aturan DDL / Panduan 3.5).
     private function ruanganPenuh(string $tanggal): array
     {
-        $booking = DB::table('peminjaman')
-            ->where('tanggal_pakai', $tanggal)
+        $booking = Peminjaman::where('tanggal_pakai', $tanggal)
             ->whereIn('status', ['disetujui', 'berlangsung'])
             ->get(['id_ruangan', 'waktu_mulai', 'waktu_selesai']);
 
