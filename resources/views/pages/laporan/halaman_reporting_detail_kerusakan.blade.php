@@ -1,4 +1,6 @@
+{{-- CATATAN penamaan: Di CDR boundary ini bernama "Halaman_Reporting_Detail_Kerusakan" (huruf besar), tidak sesuai format snake_case huruf kecil. Nama file diseragamkan menjadi halaman_reporting_detail_kerusakan. --}}
 {{-- Dibuat oleh: Anastasia Azzahra Rafif (5026241036) --}}
+{{-- Lifeline boundary pada sequence diagram (CDR v1.0): Halaman_Reporting_Detail_Kerusakan (UC-18, UC-19) --}}
 {{-- UC-19 Melaporkan Informasi Kerusakan Fasilitas --}}
 {{-- Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), pesan error per kolom dan penyesuaian gambar referensi --}}
 @extends('layouts.app')

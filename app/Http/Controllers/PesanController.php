@@ -1,6 +1,7 @@
 <?php
 
-// Dibuat oleh: Anastasia Azzahra Rafif (5026241036)
+// "PIC kode" per method = yang menerapkan kode (Pembagian_Tugas_Roomaster.xlsx). Bila pembuat sequence diagram
+// pada Dokumen CDR v1.0 berbeda, ditulis juga "PIC diagram CDR".
 // UC-15 Mengirim Pesan
 //
 // Acuan: sequence diagram awal (CDR) "Mengirim Pesan [Mahasiswa ITS] v1.0" dan "[Tata Usaha] v1.0"
@@ -31,6 +32,7 @@ class PesanController extends Controller
     // CATATAN (beda dari diagram awal, penamaan): lifeline controller pada diagram bernama AkunController
     //   (nama sementara saat diagram dibuat). Di kode method ada di PesanController sesuai Katalog Penamaan.
     //   Alasan: AkunController hanya mengurus login, daftar, dan beranda.
+    // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC diagram CDR: Muhammad Satrio Adjie
     public function addMessage(Request $request, int $id)
     {
         $me = (int) Auth::user()->id_mahasiswa;   // ASSUMPTION: lihat LaporanController
@@ -64,6 +66,7 @@ class PesanController extends Controller
     //   menyimulasikan TU (tidak ada login TU), jadi tabel dan method dipisah dari percakapan antar mahasiswa.
     // CATATAN (beda dari diagram awal, penamaan): method terpisah addMessageTu() (bukan addMessage()),
     //   agar jelas tujuannya TU dan tabel penyimpanannya berbeda.
+    // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC diagram CDR: Muhammad Satrio Adjie
     public function addMessageTu(Request $request, int $idTu)
     {
         InformasiTu::findOrFail($idTu);
@@ -83,6 +86,7 @@ class PesanController extends Controller
 
     // Simpan pesan sekali saja per form, walau permintaannya terkirim dua kali.
     // Pesan berisi sama yang memang diketik ulang tetap tersimpan karena tokennya berbeda.
+    // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC diagram CDR: Muhammad Satrio Adjie
     private function simpanSekali(Request $request, callable $simpan): void
     {
         if (! KirimSekali::klaim($request)) {
@@ -102,6 +106,7 @@ class PesanController extends Controller
     // CATATAN (tambahan, tidak ada di diagram awal): lampiran gambar/PDF (tombol klip di chat bar).
     //   Alasan: permintaan tim setelah asistensi; pesan boleh berisi teks, lampiran, atau keduanya.
     // Hasil: [teks (boleh ''), UploadedFile atau null].
+    // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC diagram CDR: Muhammad Satrio Adjie
     private function bacaPesan(Request $request): array
     {
         if (is_string($isi = $request->input('isi_pesan'))) {   // bukan teks: biar ditolak validasi
@@ -130,6 +135,7 @@ class PesanController extends Controller
 
     // Kolom lampiran untuk tabel pesan / pesan_tu. File disimpan di storage/app/public/lampiran_chat
     // (diakses lewat asset('storage/...'), sama seperti bukti laporan). Tanpa lampiran: semua kolom NULL.
+    // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC diagram CDR: Muhammad Satrio Adjie
     private function dataLampiran(?UploadedFile $file): array
     {
         if (! $file) {

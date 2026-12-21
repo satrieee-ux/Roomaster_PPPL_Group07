@@ -1,4 +1,5 @@
 {{-- Dibuat oleh: Muhammad Trinanda Thoriq (5026241124) --}}
+{{-- PIC diagram CDR v1.0: Muhammad Satrio Adjie (5026241065); kode dikerjakan oleh nama di atas (Pembagian_Tugas_Roomaster.xlsx) --}}
 {{-- UC-12 Check-In.
      Variabel yang diharapkan dari controller:
        $booking     = satu baris v_peminjaman_tampil

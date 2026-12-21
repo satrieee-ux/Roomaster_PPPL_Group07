@@ -1,4 +1,5 @@
 {{-- Dibuat oleh: Satya Azka Aqilla (5026241199) --}}
+{{-- Lifeline boundary pada sequence diagram (CDR v1.0): halaman_melihat_hasil_search (UC-03, UC-04) --}}
 {{-- UC-03 Mencari Ruangan (Explore Rooms) & Melihat Hasil Pencarian Ruangan --}}
 @extends('layouts.app')
 

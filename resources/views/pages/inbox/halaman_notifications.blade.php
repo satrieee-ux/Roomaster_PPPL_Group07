@@ -1,4 +1,6 @@
+{{-- CATATAN penamaan: Di CDR boundary ini bernama "Halaman Notifications" (memakai spasi dan huruf besar), tidak sesuai format snake_case huruf kecil. Nama file diseragamkan menjadi halaman_notifications. --}}
 {{-- Dibuat oleh: Anastasia Azzahra Rafif (5026241036) --}}
+{{-- Lifeline boundary pada sequence diagram (CDR v1.0): Halaman Notifications (UC-17) --}}
 {{-- UC-17 Memeriksa Notifikasi Pemberitahuan --}}
 @extends('layouts.app')
 

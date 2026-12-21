@@ -1,7 +1,8 @@
 <?php
 
-// Dibuat oleh: Satya Azka Aqilla (5026241199)
-// UC-02 Melihat Dashboard (Rooms), UC-03 Mencari Ruangan & Hasil Pencarian, UC-04 Memeriksa Informasi & Fasilitas Ruangan, UC-05 Membaca Ulasan (method reviews, Thalia)
+// "PIC kode" per method = yang menerapkan kode (Pembagian_Tugas_Roomaster.xlsx). Bila pembuat sequence diagram
+// pada Dokumen CDR v1.0 berbeda, ditulis juga "PIC diagram CDR".
+// UC-02 Melihat Dashboard (tab Rooms, sesuai sequence diagram CDR), UC-03 Mencari Ruangan & Hasil Pencarian, UC-04 Memeriksa Informasi & Fasilitas Ruangan, UC-18 ambilDataRuangan (Anastasia), UC-05 Membaca Ulasan (method reviews, Thalia)
 // Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), penyesuaian data untuk view Rooms dan hasil pencarian
 
 namespace App\Http\Controllers;
@@ -47,11 +48,12 @@ class RuanganController extends Controller
     //   1.1.1.3.1: tampilkan halaman rooms -> 1.1.1.3.1.1: Halaman rooms tampil
     // CATATAN (beda dari diagram awal): data dibagi dua daftar, "sering dipinjam" (6 teratas) dan semua ruangan,
     //   serta ditandai favorit (tandaiFavorit). Alasan: layar Rooms pada ScreenList punya dua bagian itu.
+    // PIC kode: Satya Azka Aqilla (UC-02)
     public function index()
     {
         // 1.1.1.1: ambil data ruangan + 1.1.1.2: data ruangan diterima (1.1.1.3: daftar ruangan)
         // 1.1.1.3.1: tampilkan halaman rooms
-        return view('pages.rooms.rooms', [
+        return view('pages.rooms.halaman_rooms', [
             'sering'  => Ruangan::tandaiFavorit($this->palingSeringDipinjam(6)),
             'ruangan' => Ruangan::tandaiFavorit(Ruangan::orderBy('kode_ruangan')->get()),
         ]);
@@ -62,10 +64,11 @@ class RuanganController extends Controller
     //   2.1.1.1: ambil daftar ruangan dengan filter skpb -> 2.1.1.1.1: daftar ruangan skpb
     //   2.1.1.1.1.1: Daftar ruangan skpb -> 2.1.1.1.1.1.1: showDashboardSkpb() -> dashboard skpb tampil
     // [opt] 3: klik tombol all -> 3.1: kembali ke halaman rooms (route /rooms, method index())
+    // PIC kode: Satya Azka Aqilla (UC-02)
     public function filterBySkpb()
     {
         // 2.1.1.1: ambil daftar ruangan dengan filter skpb (dataKategori) + 2.1.1.1.1.1.1: showDashboardSkpb()
-        return view('pages.rooms.rooms_skpb', $this->dataKategori('skpb'));
+        return view('pages.rooms.halaman_rooms_skpb', $this->dataKategori('skpb'));
     }
 
     // Tab Departemen: data_ruangan.kategori = 'departemen'
@@ -73,10 +76,11 @@ class RuanganController extends Controller
     //   4.1.1.1: ambil daftar ruangan dengan filter departemen -> 4.1.1.2: daftar ruangan departemen diterima
     //   4.1.1.3: Daftar Ruangan Departemen -> 4.1.1.3.1: showDashboardDepartemen()
     //   4.1.1.3.1.1: dashboard departemen tampil
+    // PIC kode: Satya Azka Aqilla (UC-02)
     public function filterByDepartemen()
     {
         // 4.1.1.1 / 4.1.1.2: ambil daftar ruangan departemen (dataKategori) + 4.1.1.3.1: showDashboardDepartemen()
-        return view('pages.rooms.rooms_departemen', $this->dataKategori('departemen'));
+        return view('pages.rooms.halaman_rooms_departemen', $this->dataKategori('departemen'));
     }
 
     // Tab Favorites: ruangan_favorit milik mahasiswa yang login
@@ -84,12 +88,13 @@ class RuanganController extends Controller
     //   6.1.1.1: ambil daftar ruangan dengan filter favorites -> 6.1.1.2: daftar ruangan favorites diterima
     //   6.1.1.3: Daftar ruangan favorites -> 6.1.1.3.1: showDashboardFavorites()
     //   6.1.1.3.1.1: Dashboard favorites tampil
+    // PIC kode: Satya Azka Aqilla (UC-02)
     public function filterByFavorites()
     {
         // 6.1.1.1 / 6.1.1.2: ambil ruangan favorit milik mahasiswa yang login (relasi Mahasiswa::favorit)
         $favorit = Auth::user()->mahasiswa->favorit()->orderBy('kode_ruangan')->get();
 
-        return view('pages.rooms.rooms_fav', ['favorit' => Ruangan::tandaiFavorit($favorit)]);
+        return view('pages.rooms.halaman_rooms_fav', ['favorit' => Ruangan::tandaiFavorit($favorit)]);
     }
 
     // Detail ruangan (tab About)
@@ -103,6 +108,7 @@ class RuanganController extends Controller
     //   dan v1.0 showDetail(). Kode memakai showDetail() sesuai versi v1.0 dan Katalog Penamaan.
     // CATATAN (tambahan, tidak ada di diagram): rating rata-rata, jumlah ulasan, penanda "Now Available",
     //   dan status favorit ikut diambil. Alasan: header halaman Room Detail menampilkan keempatnya.
+    // PIC kode: Satya Azka Aqilla (UC-04)
     public function showDetail($id)
     {
         // 2.1.1.1: Ambil informasi ruangan beserta fasilitasnya (dan PIC) + 2.1.1.2: diterima
@@ -118,7 +124,7 @@ class RuanganController extends Controller
 
         // 2.1.1.3: informasi ruangan dan fasilitas -> 2.1.1.3.1: showRoomDetail()
 
-        return view('pages.rooms.room_detail', [
+        return view('pages.rooms.halaman_room_detail', [
             'ruangan'      => $ruangan,
             'rataRating'   => $rataRating,
             'jumlahUlasan' => $jumlahUlasan,
@@ -142,6 +148,7 @@ class RuanganController extends Controller
     //   profil pengulas. Alasan: satu query lebih ringan daripada tiga round-trip, dan hasilnya sama.
     // CATATAN (beda dari diagram awal, penamaan): cariPeminjamanRuangan, ambilUlasanPeminjaman, dan
     //   ambilProfilPengguna tidak menjadi method; wujudnya adalah view v_ulasan_ruangan di database.
+    // PIC kode: Thalia Harnum Fathina (UC-05)
     public function reviews($idRuangan)
     {
         $ruangan = Ruangan::findOrFail($idRuangan);
@@ -163,6 +170,7 @@ class RuanganController extends Controller
     }
 
     // [tambahan] (tidak ada di diagram awal) Tombol hati: kalau belum favorit -> simpan, kalau sudah -> hapus (tabel ruangan_favorit)
+    // PIC kode: Satya Azka Aqilla (UC-02/UC-04)
     public function toggleFavorite($id)
     {
         Ruangan::findOrFail($id); // pastikan ruangan ada
@@ -175,18 +183,37 @@ class RuanganController extends Controller
     // Pencarian
     // ---------------------------------------------------------------
 
+    // Sequence diagram "Scan QR v1.0" (UC-18):
+    //   2: scan/upload QR -> 2.1: kirim QR -> 2.1.1: ambilDataRuangan(QR)        <- method ini
+    //   2.1.1.1: getRuangan(QR) -> 2.1.1.1.1: dataRuangan -> 2.1.1.1.1.1: dataRuangan
+    //   2.1.1.1.1.1.1: load view detail kerusakan -> tampilkan detail kerusakan  (LaporanController::create)
+    // PIC kode: Anastasia Azzahra Rafif (UC-18)
+    public function ambilDataRuangan(Request $request)
+    {
+        // QR berisi kode ruangan; kamera membaca QR di peramban lalu mengirim kodenya (?kode=)
+        $kode = is_string($request->query('kode')) ? $request->query('kode') : '';
+
+        // 2.1.1.1: getRuangan(QR) -> 2.1.1.1.1: dataRuangan
+        $ruangan = Ruangan::getRuangan($kode);
+        abort_if(! $ruangan, 404, 'Ruangan tidak ditemukan.');
+
+        // 2.1.1.1.1.1.1: load view detail kerusakan (form laporan berisi data ruangan ini)
+        return redirect()->route('report.create', ['ruangan' => $ruangan->id]);
+    }
+
     // Halaman awal pencarian
     // Diagram awal "Mencari Ruangan (Explore Rooms) & Melihat Hasil Pencarian":
     //   1: Klik tombol search -> 1.1: showSearch() -> 1.1.1: showSearch()
     //   1.1.3: showSearchPage() -> 1.1.3.1: Halaman search tampil
     // CATATAN (tambahan): daftar "terakhir dipinjam", "untuk Anda" (rekomendasi), dan daftar fasilitas untuk
     //   popup filter ikut disiapkan. Alasan: ScreenList halaman search memuat ketiganya.
+    // PIC kode: Satya Azka Aqilla (UC-03)
     public function showSearch(Request $request)
     {
         $this->bersihkanKriteria($request);
         $idMahasiswa = Auth::user()->mahasiswa->id;
 
-        return view('pages.search.melakukan_search', [
+        return view('pages.search.halaman_melakukan_search', [
             // "Recently Searched" tidak punya tabel, diganti ruangan yang terakhir dipinjam
             'terakhir'  => Ruangan::tandaiFavorit(Ruangan::terakhirDipinjam($idMahasiswa, 5)),
             'untukAnda' => Ruangan::tandaiFavorit(Ruangan::rekomendasi()->take(4)->get()),
@@ -194,7 +221,7 @@ class RuanganController extends Controller
         ]);
     }
 
-    // Tiga pintu masuk pencarian, sesuai tombol yang ditekan (README UC-05):
+    // Tiga pintu masuk pencarian, sesuai tombol yang ditekan (sequence diagram UC-03):
     //   kolom Search + Enter -> searchByName, Pop up Filter Apply -> searchByFilter,
     //   Pop up Datepicker Apply -> searchByDate.
     // Ketiganya memakai tampilkanHasil() agar kriteria yang sudah dipilih tetap digabung.
@@ -210,22 +237,26 @@ class RuanganController extends Controller
     //   sebelumnya setiap kali satu kriteria baru dipilih.
     // CATATAN (tambahan, tidak ada di diagram): searchByName() untuk kolom Search + Enter. Alasan: ScreenList
     //   memiliki kolom pencarian teks, sedangkan diagram hanya menggambar popup Filter dan Datepicker.
+    // PIC kode: Satya Azka Aqilla (UC-03)
     public function searchByName(Request $request)
     {
         return $this->tampilkanHasil($request);
     }
 
+    // PIC kode: Satya Azka Aqilla (UC-03)
     public function searchByFilter(Request $request)
     {
         return $this->tampilkanHasil($request);
     }
 
+    // PIC kode: Satya Azka Aqilla (UC-03)
     public function searchByDate(Request $request)
     {
         return $this->tampilkanHasil($request);
     }
 
     // Saring data_ruangan dengan semua kriteria yang ada di URL lalu tampilkan halaman hasil
+    // PIC kode: Satya Azka Aqilla (UC-03)
     private function tampilkanHasil(Request $request)
     {
         [
@@ -288,7 +319,7 @@ class RuanganController extends Controller
         $lainnya = Ruangan::rekomendasi()->whereNotIn('data_ruangan.id', $hasil->pluck('id'))->take(4)->get();
 
         // 6.1.1.1.1.1.1 / 11.1.1.3.1: showSearchResult()
-        return view('pages.search.melihat_hasil_search', [
+        return view('pages.search.halaman_melihat_hasil_search', [
             'hasil'     => Ruangan::tandaiFavorit($hasil),
             'lainnya'   => Ruangan::tandaiFavorit($lainnya),
             'fasilitas' => Fasilitas::orderBy('nama_fasilitas')->get(),
@@ -302,6 +333,7 @@ class RuanganController extends Controller
 
     // Kriteria dari URL bisa diubah siapa saja. Nilai yang bentuknya salah dibuang, bukan membuat error.
     // Query request ikut diganti supaya request('q') dan kawan-kawan di Blade menerima nilai bersih.
+    // PIC kode: Satya Azka Aqilla (UC-03)
     private function bersihkanKriteria(Request $request): array
     {
         $teks = fn ($nilai) => is_string($nilai) ? trim($nilai) : '';
@@ -331,6 +363,7 @@ class RuanganController extends Controller
     }
 
     // Data tab SKPB / Departemen: rekomendasi (rating tertinggi) + semua ruangan kategori tsb
+    // PIC kode: Satya Azka Aqilla (UC-02)
     private function dataKategori(string $kategori): array
     {
         return [
@@ -340,22 +373,23 @@ class RuanganController extends Controller
     }
 
     // Ruangan dengan jumlah peminjaman terbanyak (status yang benar-benar terjadi/terjadwal)
+    // PIC kode: Satya Azka Aqilla (UC-02)
     private function palingSeringDipinjam(int $jumlah)
     {
-        $hitung = Peminjaman::selectRaw('id_ruangan, COUNT(*) AS total')
-            ->whereIn('status', ['disetujui', 'berlangsung', 'selesai'])
-            ->groupBy('id_ruangan');
+        // Hanya peminjaman yang benar-benar terjadi/terjadwal yang dihitung
+        $aktif = fn ($q) => $q->whereIn('status', ['disetujui', 'berlangsung', 'selesai']);
 
-        return Ruangan::joinSub($hitung, 'p', 'p.id_ruangan', '=', 'data_ruangan.id')
-            ->select('data_ruangan.*')
-            ->orderByDesc('p.total')
-            ->orderBy('data_ruangan.kode_ruangan')
+        return Ruangan::whereHas('peminjaman', $aktif)
+            ->withCount(['peminjaman as total' => $aktif])
+            ->orderByDesc('total')
+            ->orderBy('kode_ruangan')
             ->take($jumlah)
             ->get();
     }
 
     // Ruangan yang SEMUA jamnya (08-19) sudah terpakai pada tanggal tsb.
     // Slot dianggap terpakai hanya bila status 'disetujui' atau 'berlangsung' (aturan DDL / Panduan 3.5).
+    // PIC kode: Satya Azka Aqilla (UC-03)
     private function ruanganPenuh(string $tanggal): array
     {
         $booking = Peminjaman::where('tanggal_pakai', $tanggal)
@@ -388,6 +422,7 @@ class RuanganController extends Controller
     }
 
     // Chip di header hasil pencarian. Tombol "x" terakhir = hapus semua filter.
+    // PIC kode: Satya Azka Aqilla (UC-03)
     private function chipFilter($q, $kapasitas, $kategori, $fasilitas, $tanggal): array
     {
         $chip = [];

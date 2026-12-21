@@ -1,7 +1,9 @@
 <?php
 
-// Dibuat oleh: Muhammad Satrio Adjie (5026241065), kerangka method sesuai Katalog Penamaan.
-// UC yang dicakup: UC-06, UC-07, UC-11, UC-13 (Thalia); UC-08, UC-09, UC-10, UC-12 (Thoriq).
+// "PIC kode" per method = yang menerapkan kode (Pembagian_Tugas_Roomaster.xlsx). Bila pembuat sequence diagram
+// pada Dokumen CDR v1.0 berbeda, ditulis juga "PIC diagram CDR".
+// UC yang dicakup (PIC kode): UC-06, UC-07, UC-11, UC-13 (Thalia); UC-08, UC-09, UC-10, UC-12 (Thoriq).
+// PIC diagram CDR untuk UC-12 dan UC-13: Satrio.
 // Isi method dikerjakan PIC masing-masing; tanda UC-xx (Nama) menunjukkan pemilik isinya.
 //
 // Acuan: sequence diagram awal (CDR) di folder Drive "Booking History" (UC-06, UC-07), "Booking Flow"
@@ -48,6 +50,7 @@ class PeminjamanController extends Controller
     //   Peminjaman. Di kode ia tidak jadi method sendiri, tetapi query Eloquent di tampilkanDaftar().
     //   Alasan: query yang sama dipakai juga oleh filterPengajuan() (tab), sehingga satu helper private
     //   lebih ringkas daripada dua method model yang hampir kembar.
+    // PIC kode: Thalia Harnum Fathina (UC-07)
     public function daftarPengajuan()
     {
         // 1.1.1.1: ambilPeminjaman(idMahasiswa) + 1.1.1.2: daftarPeminjaman
@@ -67,6 +70,7 @@ class PeminjamanController extends Controller
     //   Nama cariPeminjaman di kode dipakai untuk pencarian satu peminjaman berdasarkan id (pesan 1.1.1.1 di
     //   diagram UC-06), sesuai arahan dosen. Pencarian per kategori dikerjakan tampilkanDaftar($kategori).
     //   Tab "History" pada diagram diganti tab Approved karena ScreenList final memakai All | Approved | Pending | Active.
+    // PIC kode: Thalia Harnum Fathina (UC-07)
     public function filterPengajuan(string $kategori)
     {
         // 2.1.1.1: cariPeminjaman(kategori) + 2.1.1.2: daftarPeminjaman
@@ -75,6 +79,7 @@ class PeminjamanController extends Controller
 
     // Dipakai daftarPengajuan() dan filterPengajuan(): ambil peminjaman milik user, saring per kategori,
     // ubah tiap baris menjadi props <x-card_booking>, lalu tampilkan pages.daftar_bookings.
+    // PIC kode: Thalia Harnum Fathina (UC-07)
     private function tampilkanDaftar(string $kategori)
     {
         $idMahasiswa = (int) Auth::user()->id_mahasiswa;
@@ -127,6 +132,7 @@ class PeminjamanController extends Controller
     //   1.1.2: dataTahapanAktivitas
     //   1.2: tampilkanRiwayat(dataTahapanAktivitas)
     //   1.3: Menampilkan tahapan aktivitas peminjaman
+    // PIC kode: Thalia Harnum Fathina (UC-06)
     public function riwayat(int $id)
     {
         // 1.1.1.1: cariPeminjaman(idPeminjaman) + 1.1.1.2: dataPeminjaman
@@ -156,6 +162,7 @@ class PeminjamanController extends Controller
     // Tombol hapus pada kartu draft: buang draft beserta file dokumennya.
     // CATATAN (tambahan, tidak ada di diagram awal): fitur hapus draft muncul belakangan dari ScreenList
     //   (kartu draft di Your Bookings). Alasan: draft yang tidak jadi diajukan perlu bisa dibuang user.
+    // PIC kode: Thalia Harnum Fathina (UC-07)
     public function hapusDraftPeminjaman(int $id)
     {
         $p = $this->cariPeminjaman($id);
@@ -171,12 +178,14 @@ class PeminjamanController extends Controller
     //   di controller karena sekaligus memeriksa kepemilikan (id_mahasiswa user login). Alasan: tanpa
     //   pemeriksaan itu user bisa membuka peminjaman orang lain dengan mengubah angka di URL.
     //   (Nama lama method ini peminjamanSaya, diganti cariPeminjaman sesuai diagram.)
+    // PIC kode: Thalia Harnum Fathina (UC-06)
     private function cariPeminjaman(int $id): Peminjaman
     {
         return Peminjaman::where('id', $id)->where('id_mahasiswa', $this->idMahasiswa())->firstOrFail();
     }
 
     // Isi kartu ringkasan, dipakai UC-06 dan UC-11.
+    // PIC kode: Thalia Harnum Fathina (UC-06)
     private function dataRingkasan(Peminjaman $p, Ruangan $ruangan): array
     {
         return [
@@ -208,12 +217,14 @@ class PeminjamanController extends Controller
     private const JAM_AWAL = 8;    // jam operasional di popup pilih jam: 08:00 s.d. 19:00 (slot terakhir 19-20)
     private const JAM_AKHIR = 19;
 
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function idMahasiswa(): int
     {
         return (int) Auth::user()->id_mahasiswa;
     }
 
     // Draft setengah terisi (simpanDraftKeluar) belum boleh lanjut ke dokumen dan pengajuan.
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function draftLengkap(Peminjaman $draft): bool
     {
         foreach (['nama_kegiatan', 'tujuan', 'departemen_penyelenggara', 'tanggal_pakai', 'waktu_mulai', 'waktu_selesai'] as $k) {
@@ -226,6 +237,7 @@ class PeminjamanController extends Controller
     }
 
     // Draft milik user untuk ruangan ini, atau null.
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function draftSaya(int $idRuangan): ?Peminjaman
     {
         return Peminjaman::draftUntuk($this->idMahasiswa(), $idRuangan)->first();
@@ -234,6 +246,7 @@ class PeminjamanController extends Controller
     // UC-08: ambilJadwal(tanggal) (diagram 4.1.1.1) -> dikerjakan di sini. Data jadwal = peminjaman ruangan itu.
     // Jam (8-19) yang ditahan peminjaman 'disetujui'/'berlangsung' di ruangan dan tanggal itu.
     // Peminjaman 13:00-15:00 menjadi [13, 14]. Draft dan pending tidak menahan slot.
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function jamTerpakai(int $idRuangan, string $tanggal): array
     {
         $jam = [];
@@ -253,6 +266,7 @@ class PeminjamanController extends Controller
     }
 
     // Jam yang sudah lewat dari waktu sekarang (zona waktu aplikasi). Tanggal lampau = semua jam.
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function jamLewat(string $tanggal): array
     {
         $hariIni = now()->toDateString();
@@ -271,6 +285,7 @@ class PeminjamanController extends Controller
     }
 
     // Jam yang tidak bisa dipilih di popup: terpakai ATAU sudah lewat.
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function jamTidakTersedia(int $idRuangan, string $tanggal): array
     {
         $gabung = array_unique(array_merge($this->jamTerpakai($idRuangan, $tanggal), $this->jamLewat($tanggal)));
@@ -283,6 +298,7 @@ class PeminjamanController extends Controller
     // CATATAN (tambahan, tidak ada di diagram awal): pemeriksaan bentrok saat simpan draft dan kirim pengajuan.
     //   Alasan: diagram hanya menggambar pengecekan jadwal saat memilih waktu (UC-08). Pada kenyataannya dua
     //   mahasiswa bisa memilih jam sama lalu mengirim; aturan ini menutup celah itu (dan mengulang fn_slot_tersedia).
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function slotBentrok(int $idRuangan, string $tanggal, string $mulai, string $selesai): bool
     {
         return Peminjaman::where('id_ruangan', $idRuangan)
@@ -294,6 +310,7 @@ class PeminjamanController extends Controller
     }
 
     // Data untuk halaman dokumen (UC-09 dan UC-10).
+    // PIC kode: Muhammad Trinanda Thoriq (UC-09)
     private function dataDokumen(Ruangan $ruangan, Peminjaman $draft): array
     {
         return [
@@ -304,6 +321,7 @@ class PeminjamanController extends Controller
     }
 
     // Hapus draft beserta file dokumennya (baris dokumen dan riwayat ikut terhapus oleh ON DELETE CASCADE).
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function hapusDraft(Peminjaman $draft): void
     {
         $paths = $draft->dokumen()->pluck('path_berkas')->all();
@@ -319,6 +337,7 @@ class PeminjamanController extends Controller
     //   form dari draft. Pesan 1-3 pada diagram hanyalah interaksi layar. Alasan: ScreenList menambah alur
     //   "lanjutkan draft atau timpa" yang tidak ada saat diagram dibuat.
     // Tanpa ?lanjut=1 dan draft ada: form kosong + popup "lanjutkan atau timpa". Dengan ?lanjut=1: form terisi draft.
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     public function isiFormulir(Request $request, int $id)
     {
         $ruangan = Ruangan::findOrFail($id);
@@ -360,6 +379,7 @@ class PeminjamanController extends Controller
     //   4.2: Tampilkan jadwal
     //   4.3: Pilihan waktu tampil
     //   5: Pilih slot waktu dan klik Apply -> 5.1 -> 5.1.1 -> 5.1.1.1: Halaman tampil (layar saja)
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     public function cekKetersediaan(Request $request, int $id)
     {
         $ruangan = Ruangan::findOrFail($id);
@@ -391,6 +411,7 @@ class PeminjamanController extends Controller
     // CATATAN (tambahan, tidak ada di diagram awal): diagram UC-08 berhenti di pemilihan slot waktu. Penyimpanan
     //   draft ditambahkan di kode. Alasan: UC-09 (unggah dokumen) butuh baris peminjaman berstatus draft
     //   sebagai tempat dokumen menempel, dan user boleh menutup aplikasi lalu melanjutkan.
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     public function simpanDraft(Request $request, int $id)
     {
         Ruangan::findOrFail($id);
@@ -442,6 +463,7 @@ class PeminjamanController extends Controller
     // karena draft tidak boleh gagal disimpan saat user mau keluar.
     // CATATAN (tambahan, tidak ada di diagram awal): diagram UC-08 tidak menggambar keluar di tengah pengisian.
     //   Alasan: permintaan tim setelah asistensi; jalur Continue (simpanDraft) tetap mewajibkan semua isian.
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     public function simpanDraftKeluar(Request $request, int $id)
     {
         Ruangan::findOrFail($id);
@@ -496,6 +518,7 @@ class PeminjamanController extends Controller
     }
 
     // Popup "timpa": buang draft lama ruangan ini, lalu mulai form kosong.
+    // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     public function timpaDraft(int $id)
     {
         Ruangan::findOrFail($id);
@@ -507,6 +530,7 @@ class PeminjamanController extends Controller
     }
 
     // UC-09 (Thoriq) -> pages.booking_melampirkan_dokumenpendukung (layar saja pada diagram, tanpa pesan controller)
+    // PIC kode: Muhammad Trinanda Thoriq (UC-09)
     public function halamanDokumen(int $id)
     {
         $ruangan = Ruangan::findOrFail($id);
@@ -529,6 +553,7 @@ class PeminjamanController extends Controller
     //   uploadDokumen). Di kode satu kiriman form membawa kedua berkas sekaligus, lalu loop menyimpan
     //   masing-masing. Alasan: layar Melampirkan Dokumen memiliki satu tombol Continue untuk dua slot,
     //   sehingga satu request lebih sederhana dan disimpan dalam satu transaksi (gagal satu = gagal semua).
+    // PIC kode: Muhammad Trinanda Thoriq (UC-09)
     public function uploadDokumen(Request $request, int $id)
     {
         Ruangan::findOrFail($id);
@@ -592,6 +617,7 @@ class PeminjamanController extends Controller
     //   1.1.1.3: ambilDokumen()      <- method ini
     //   1.1.1.4: Data berkas
     //   1.2: Tampilkan daftar berkas -> 1.3: Daftar berkas tampil
+    // PIC kode: Muhammad Trinanda Thoriq (UC-10)
     public function ambilDokumen(int $id)
     {
         $ruangan = Ruangan::findOrFail($id);
@@ -614,6 +640,7 @@ class PeminjamanController extends Controller
     // CATATAN (beda dari diagram awal): pada diagram hapusDokumen() memanggil ambilDokumen() langsung
     //   (1.1.1.3). Di kode hapusDokumen() mengarahkan (redirect) ke route yang menjalankan ambilDokumen().
     //   Alasan: pola Post/Redirect/Get; tanpa itu menekan refresh browser mengulang permintaan hapus.
+    // PIC kode: Muhammad Trinanda Thoriq (UC-10)
     public function hapusDokumen(Request $request, int $id)
     {
         Ruangan::findOrFail($id);
@@ -640,6 +667,7 @@ class PeminjamanController extends Controller
     // CATATAN (tambahan, tidak ada di diagram awal): diagram UC-11 ("Memesan Ruangan V1.0") dimulai dari
     //   halaman Summary dan langsung ke Finish Booking. Method ini menyiapkan data halaman ringkasan itu.
     //   Alasan: ringkasan harus memuat data draft (ruangan, jadwal, dokumen) sebelum user menekan kirim.
+    // PIC kode: Thalia Harnum Fathina (UC-11)
     public function ambilDataPeminjaman(int $id)
     {
         $ruangan = Ruangan::with('fasilitas')->findOrFail($id);
@@ -677,6 +705,7 @@ class PeminjamanController extends Controller
     //   pembayaran (pesan 1.1 s.d. 2). Di kode tidak ada langkah itu (tidak ada route, view, maupun tabel
     //   pembayaran). Alasan: peminjaman ruangan tidak memproses pembayaran, sehingga setelah Summary user
     //   langsung menekan Finish Booking.
+    // PIC kode: Thalia Harnum Fathina (UC-11)
     public function simpanPengajuan(Request $request, int $id)
     {
         Ruangan::findOrFail($id);
@@ -732,6 +761,7 @@ class PeminjamanController extends Controller
     }
 
     // UC-11 (Thalia) -> pages.booking_berhasil. {id} = id peminjaman yang baru dikirim.
+    // PIC kode: Thalia Harnum Fathina (UC-11)
     public function berhasil(int $id)
     {
         $p = Peminjaman::where('id', $id)
@@ -742,7 +772,7 @@ class PeminjamanController extends Controller
         return view('pages.booking.booking_berhasil', ['id' => $p->id]);
     }
 
-    // UC-12 Check-In (Thoriq) dan UC-13 Check-Out (Thalia)
+    // UC-12 Check-In (kode: Thoriq) dan UC-13 Check-Out (kode: Thalia); PIC diagram CDR keduanya: Satrio
     // $aksi = 'checkin' | 'checkout' -> pages.checkin / checkout / berhasilcheckin / berhasilcheckout
     // Diagram awal: "Check-In Ruangan [Mahasiswa ITS] v1.0" dan "Check-Out Ruangan" (Mahasiswa ITS / Tata Usaha).
     //   1: Klik tombol Check-In (atau Check-Out) -> 1.1: halaman proses_check_in / proses_check_out tampil
@@ -752,6 +782,7 @@ class PeminjamanController extends Controller
     // CATATAN (beda dari diagram awal, logika): pesan 1 pada diagram tidak memanggil method. Di kode
     //   halamannya dibuka lewat halamanRoomState() agar bisa mengarahkan user bila statusnya tidak cocok
     //   (mis. sudah check-in lalu membuka halaman check-in lagi).
+    // PIC kode: Muhammad Trinanda Thoriq (UC-12 Check-In) & Thalia Harnum Fathina (UC-13 Check-Out) | PIC diagram CDR: Muhammad Satrio Adjie
     public function halamanRoomState(int $id, string $aksi)
     {
         $this->cariPeminjaman($id);   // 404 bila bukan milik user
@@ -789,6 +820,7 @@ class PeminjamanController extends Controller
     // CATATAN (beda dari diagram awal, logika): nilai $aksi ('checkin'|'checkout') menentukan status asal dan
     //   tujuan sehingga satu method melayani check-in dan check-out. Alasan: kedua alur identik pada diagram,
     //   hanya status dan kolom waktunya yang berbeda.
+    // PIC kode: Muhammad Trinanda Thoriq (UC-12 Check-In) & Thalia Harnum Fathina (UC-13 Check-Out) | PIC diagram CDR: Muhammad Satrio Adjie
     public function updateRoomState(Request $request, int $id, string $aksi)
     {
         $p = $this->cariPeminjaman($id);
@@ -833,6 +865,7 @@ class PeminjamanController extends Controller
     // Diagram awal: pesan 2.1.1.1.1.1 "Load view berhasil_check_in / berhasil_check_out".
     // CATATAN (beda dari diagram awal): view dimuat oleh method terpisah ini, bukan langsung dari
     //   updateRoomState(). Alasan: pola Post/Redirect/Get; refresh halaman berhasil tidak mengulang update status.
+    // PIC kode: Muhammad Trinanda Thoriq (UC-12 Check-In) & Thalia Harnum Fathina (UC-13 Check-Out) | PIC diagram CDR: Muhammad Satrio Adjie
     public function berhasilRoomState(int $id, string $aksi)
     {
         $p = $this->cariPeminjaman($id);

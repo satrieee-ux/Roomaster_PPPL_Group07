@@ -1,4 +1,4 @@
-{{-- Dibuat oleh: Satya Azka Aqilla (5026241199) --}}
+{{-- Dibuat oleh: Thalia Harnum Fathina (5026241201) (pemilik sesuai tab "Komponen Bersama" Pembagian_Tugas_Roomaster.xlsx) --}}
 {{-- UC-04 Memeriksa Informasi & Fasilitas Ruangan --}}
 {{-- Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), tombol favorit lewat favoriteAction --}}
 

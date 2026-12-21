@@ -1,4 +1,6 @@
+{{-- CATATAN penamaan: Di CDR boundary ini bernama "Halaman_Daftar_Percakapan" (huruf besar), tidak sesuai format snake_case huruf kecil. Nama file diseragamkan menjadi halaman_daftar_percakapan. --}}
 {{-- Dibuat oleh: Anastasia Azzahra Rafif (5026241036) --}}
+{{-- Lifeline boundary pada sequence diagram (CDR v1.0): Halaman_Daftar_Percakapan (UC-16) --}}
 {{-- UC-16 Melihat Daftar Percakapan --}}
 @extends('layouts.app')
 

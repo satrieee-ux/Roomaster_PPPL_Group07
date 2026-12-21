@@ -1,4 +1,5 @@
 {{-- Dibuat oleh: Anastasia Azzahra Rafif (5026241036) --}}
+{{-- PIC diagram CDR v1.0: Muhammad Satrio Adjie (5026241065); kode dikerjakan oleh nama di atas (Pembagian_Tugas_Roomaster.xlsx) --}}
 {{-- UC-15 Mengirim Pesan --}}
 {{-- ChatBar: bar pengetik sticky bawah. Tombol klip (kiri) melampirkan satu file: gambar JPG/PNG/WEBP atau PDF,
      maksimal 5 MB. Input bernama isi_pesan = kolom pesan.isi_pesan, input file bernama lampiran.

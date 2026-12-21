@@ -1,4 +1,6 @@
+{{-- CATATAN penamaan: Di CDR boundary ini bernama "Halaman_Report_Submitted" (huruf besar), tidak sesuai format snake_case huruf kecil. Nama file diseragamkan menjadi halaman_report_submitted. --}}
 {{-- Dibuat oleh: Anastasia Azzahra Rafif (5026241036) --}}
+{{-- Lifeline boundary pada sequence diagram (CDR v1.0): Halaman_Report_Submitted (UC-19) --}}
 {{-- UC-19 Melaporkan Informasi Kerusakan Fasilitas --}}
 @extends('layouts.app')
 

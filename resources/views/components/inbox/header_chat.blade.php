@@ -1,4 +1,5 @@
 {{-- Dibuat oleh: Anastasia Azzahra Rafif (5026241036) --}}
+{{-- PIC diagram CDR v1.0: Muhammad Satrio Adjie (5026241065); kode dikerjakan oleh nama di atas (Pembagian_Tugas_Roomaster.xlsx) --}}
 {{-- UC-15 Mengirim Pesan --}}
 {{-- Header ruang chat: back + avatar + nama + menu. Sticky, tinggi 124px.
      response = teks balasan rata-rata, contoh "Average Response: 2h" (opsional; dari informasi_tu.rata_respon_menit).

@@ -1,4 +1,5 @@
 {{-- Dibuat oleh: Muhammad Trinanda Thoriq (5026241124) --}}
+{{-- PIC diagram CDR v1.0: Muhammad Satrio Adjie (5026241065); kode dikerjakan oleh nama di atas (Pembagian_Tugas_Roomaster.xlsx) --}}
 {{-- UC-12 Check-In Ruangan; juga dipakai di UC-13 --}}
 {{-- Disalin apa adanya dari repo lama. HANYA TAMPILAN: foto tidak dikirim/disimpan ke database
      (keputusan DDL no. 8: foto, catatan, dan checklist check-in/check-out tidak disimpan). --}}

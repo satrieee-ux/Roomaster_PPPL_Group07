@@ -1,4 +1,5 @@
 {{-- Dibuat oleh: Thalia Harnum Fathina (5026241201) --}}
+{{-- PIC diagram CDR v1.0: Muhammad Satrio Adjie (5026241065); kode dikerjakan oleh nama di atas (Pembagian_Tugas_Roomaster.xlsx) --}}
 {{-- UC-13 Check-Out Ruangan --}}
 
 {{-- Popup konfirmasi checkout.

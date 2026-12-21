@@ -1,4 +1,4 @@
-{{-- Dibuat oleh: Thalia Harnum Fathina (5026241201) --}}
+{{-- Dibuat oleh: Satya Azka Aqilla (5026241199) (pemilik sesuai tab "Komponen Bersama" Pembagian_Tugas_Roomaster.xlsx) --}}
 {{-- UC-07 Memantau Status Pengajuan --}}
 {{-- Header gelap ringkas (tanpa sapaan & search). Dipakai: Your Bookings. Sticky.
      Avatar otomatis dari mahasiswa_its.foto_profil akun yang login. Titik "online" dihapus. --}}
