@@ -1,6 +1,6 @@
 <?php
 
-// Dibuat oleh: Anastasia Azzahra Rafif (5026241036)
+// "PIC kode" per method = yang menerapkan kode. Bila PIC use case berbeda, ditulis juga "PIC use case".
 // UC-17 Memeriksa Notifikasi Pemberitahuan
 // Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), tambah prefix pages. pada view
 //
@@ -33,8 +33,10 @@ class NotifikasiController extends Controller
     //   1.1.1.1.1: daftarNotifikasi -> 1.1.1.1.1.1: daftarNotifikasi
     //   1.1.1.1.1.1.1: load view daftar notifikasi -> 1.1.1.1.1.1.1.1: tampilkan daftar notifikasi
     // getNotifikasi() (pesan ke kelas Notifikasi) ada di model App\Models\Notifikasi, sesuai diagram.
+    // PIC kode: Anastasia Azzahra Rafif (UC-17)
     public function ambilNotifikasi(Request $request)
     {
+        // 1.1.1: ambilNotifikasi()
         // CATATAN (tambahan): parameter filter kategori (tab Bookings/Messages/Reports/System) tidak ada di
         //   diagram. Alasan: ScreenList notifikasi punya empat tab di samping All.
         $filter = $request->query('filter');
@@ -67,10 +69,10 @@ class NotifikasiController extends Controller
             })
             ->all();
 
-        // Label tab harus sama persis dengan label di notifikasi.blade.php
+        // Label tab harus sama persis dengan label di halaman_notifications.blade.php
         $active = $filter ? self::KATEGORI[$filter][0] : 'All';
 
         // 1.1.1.1.1.1.1: load view daftar notifikasi -> 1.1.1.1.1.1.1.1: tampilkan daftar notifikasi
-        return view('pages.inbox.notifikasi', compact('notifications', 'active'));
+        return view('pages.inbox.halaman_notifications', compact('notifications', 'active'));
     }
 }

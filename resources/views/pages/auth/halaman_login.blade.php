@@ -1,4 +1,5 @@
 {{-- Dibuat oleh: Satya Azka Aqilla (5026241199) --}}
+{{-- Lifeline boundary pada sequence diagram: halaman_login (UC-01) --}}
 {{-- UC-01 Login MyITS --}}
 @extends('layouts.app')
 

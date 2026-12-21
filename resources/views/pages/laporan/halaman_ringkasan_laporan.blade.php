@@ -1,4 +1,6 @@
+{{-- CATATAN penamaan: Di sequence diagram boundary ini bernama "Halaman Ringkasan Laporan" (memakai spasi dan huruf besar), tidak sesuai format snake_case huruf kecil. Nama file diseragamkan menjadi halaman_ringkasan_laporan. --}}
 {{-- Dibuat oleh: Anastasia Azzahra Rafif (5026241036) --}}
+{{-- Lifeline boundary pada sequence diagram: Halaman Ringkasan Laporan (UC-20) --}}
 {{-- UC-20 Melihat Ringkasan & History Laporan --}}
 @extends('layouts.app')
 

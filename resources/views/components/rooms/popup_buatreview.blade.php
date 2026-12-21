@@ -1,4 +1,5 @@
 {{-- Dibuat oleh: Thalia Harnum Fathina (5026241201) --}}
+{{-- PIC use case: Muhammad Satrio Adjie (5026241065); kode dikerjakan oleh nama di atas --}}
 {{-- UC-14 Memberikan Review & Rating; juga dipakai di UC-06, UC-13 --}}
 {{-- Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), tambah submitUrl untuk form review --}}
 

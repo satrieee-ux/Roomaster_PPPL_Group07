@@ -1,7 +1,7 @@
 <?php
 
-// Dibuat oleh: Muhammad Satrio Adjie (5026241065), kerangka method sesuai Katalog Penamaan.
-// UC yang dicakup: UC-14 Memberikan Review & Rating (Thalia).
+// "PIC kode" per method = yang menerapkan kode. Bila PIC use case berbeda, ditulis juga "PIC use case".
+// UC yang dicakup: UC-14 Memberikan Review & Rating (kode: Thalia; PIC use case: Satrio).
 //
 // Acuan: sequence diagram awal (CDR) "Memberikan Review & Rating [Mahasiswa ITS] v1.0".
 // Nomor di komentar (2.1.1, 2.1.1.1, dst.) = nomor pesan pada gambar diagram tersebut.
@@ -18,24 +18,24 @@ use Illuminate\Validation\ValidationException;
 
 class UlasanController extends Controller
 {
-    // UC-14 (Thalia): hanya jika peminjaman milik user dan sudah selesai.
+    // UC-14 (kode: Thalia): hanya jika peminjaman milik user dan sudah selesai.
     //
     // Pesan pada diagram awal:
     //   1: Klik tombol Review Room (membuka popup_review, tanpa controller)
     //   2: Klik tombol Post
     //   2.1: Buka halaman Menampilkan menu utama
-    //   2.1.1: updateRoomState()
-    //   2.1.1.1: Update room status
-    //   2.1.1.1.1.1: Load view menu utama
+    //   2.1.1: addReview()
+    //   2.1.1.1: Tambah Ulasan (ke entity Ulasan Peminjaman) -> 2.1.1.1.1: (diterima)
+    //   2.1.1.1.1.1: Load view menu_utama
+    //   [alt] 3: Klik tombol Cancel (popup ditutup, tanpa controller)
     //
-    // CATATAN 1 (penamaan): nama method mengikuti diagram awal, updateRoomState() (sebelumnya addReview()).
-    //   Nama yang sama juga dipakai PeminjamanController untuk Check-In/Check-Out; keduanya berbeda kelas
-    //   sehingga tidak bentrok, dan route-nya berbeda (/bookings/{id}/ulasan).
-    // CATATAN 2 (penamaan): lifeline controller pada diagram bernama AkunController (nama sementara).
-    //   Di kode dipindah ke UlasanController karena yang disimpan adalah ulasan, bukan akun.
-    public function updateRoomState(Request $request, int $id)
+    // Nama method dan lifeline controller mengikuti sequence diagram "Memberikan Review & Rating [Mahasiswa ITS] v1.0"
+    //   dan Penggabungan Class Diagram: UlasanController::addReview(). Sebelumnya bernama updateRoomState(),
+    //   padahal updateRoomState() pada diagram adalah pesan Check-In/Check-Out (PeminjamanController).
+    // PIC kode: Thalia Harnum Fathina (UC-14) | PIC use case: Muhammad Satrio Adjie
+    public function addReview(Request $request, int $id)
     {
-        // 2.1.1: updateRoomState()
+        // 2.1.1: addReview()
         // CATATAN 3 (tambahan): pencarian peminjaman milik user tidak ada di diagram. Ditambah agar
         //   ulasan hanya bisa dibuat untuk peminjaman sendiri (URL /bookings/{id}/ulasan bisa diubah user).
         $p = Peminjaman::where('id', $id)->where('id_mahasiswa', (int) Auth::user()->id_mahasiswa)->firstOrFail();
@@ -62,10 +62,7 @@ class UlasanController extends Controller
         }
 
         try {
-            // 2.1.1.1: Update room status
-            // CATATAN 6 (logika): diagram menulis "Update room status". Di kode addReview() TIDAK mengubah
-            //   status peminjaman. Status sudah 'selesai' sejak Check-Out, dan ulasan adalah baris sendiri di
-            //   ulasan_peminjaman, jadi yang dilakukan adalah INSERT ulasan (satu peminjaman satu ulasan).
+            // 2.1.1.1: Tambah Ulasan -> INSERT satu baris ulasan_peminjaman (sesuai diagram)
             UlasanPeminjaman::create([
                 'id_peminjaman'  => $p->id,
                 'rating'         => $data['rating'],
@@ -77,8 +74,9 @@ class UlasanController extends Controller
             throw ValidationException::withMessages(['komentar' => 'Ulasan gagal disimpan. Coba lagi.']);
         }
 
-        // 2.1.1.1.1.1: Load view menu utama
-        // ScreenList: setelah Post kembali ke menu utama.
+        // 2.1.1.1.1.1: Load view menu_utama
+        // CATATAN (logika): menu utama dibuka lewat redirect, bukan view langsung. Alasan: pola Post/Redirect/Get,
+        //   supaya refresh halaman tidak mengirim ulasan dua kali (akan ditolak aturan satu ulasan per booking).
         return redirect()->route('home')->with('status', 'Terima kasih, ulasanmu sudah terkirim.');
     }
 }

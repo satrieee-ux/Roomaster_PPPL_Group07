@@ -1,6 +1,6 @@
 <?php
 
-// Dibuat oleh: Anastasia Azzahra Rafif (5026241036)
+// "PIC kode" per method = yang menerapkan kode. Bila PIC use case berbeda, ditulis juga "PIC use case".
 // UC-15 Mengirim Pesan (buka percakapan), UC-16 Melihat Daftar Percakapan
 // Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), tambah prefix pages. pada view
 //
@@ -22,8 +22,10 @@ use Illuminate\Support\Facades\Auth;
 class ChatController extends Controller
 {
     // id mahasiswa yang sedang login (asumsi sama dengan LaporanController).
+    // PIC kode: Anastasia Azzahra Rafif (UC-15/UC-16) | PIC use case: Muhammad Satrio Adjie (UC-15), Anastasia Azzahra Rafif (UC-16)
     private function mahasiswaId(): int
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         return (int) Auth::user()->id_mahasiswa;   // ASSUMPTION: lihat LaporanController
     }
 
@@ -37,8 +39,10 @@ class ChatController extends Controller
     // CATATAN (tambahan, tidak ada di diagram): tiap baris memuat pesan terakhir, jumlah belum dibaca, dan
     //   foto lawan bicara, serta digabung dengan percakapan PIC TU (percakapanTu). Alasan: kartu daftar
     //   percakapan pada ScreenList menampilkan pratinjau, jam, dan badge belum dibaca.
+    // PIC kode: Anastasia Azzahra Rafif (UC-16)
     public function ambilDaftarPercakapan()
     {
+        // 1.1.1: ambilDaftarPercakapan()
         $me = $this->mahasiswaId();
 
         // 1.1.1.1: getPercakapan() + 1.1.1.1.1: daftarPercakapan
@@ -78,12 +82,14 @@ class ChatController extends Controller
             ->orderBy('nama')->get();
 
         // 1.1.1.1.1.1.1: load view -> 1.1.1.1.1.1.1.1: tampilkan daftar percakapan
-        return view('pages.inbox.percakapan', compact('conversations', 'kontakTu'));
+        return view('pages.inbox.halaman_daftar_percakapan', compact('conversations', 'kontakTu'));
     }
 
     // Percakapan dengan PIC TU yang sudah pernah dikirimi pesan.
+    // PIC kode: Anastasia Azzahra Rafif (UC-16)
     private function percakapanTu(int $me)
     {
+        // bagian dari 1.1.1.1: getPercakapan() (percakapan dengan TU)
         // CATATAN (tambahan, tidak ada di diagram awal): percakapan dengan PIC TU. Alasan: ScreenList menambah
         //   tombol New Message ke PIC TU; datanya di tabel pesan_tu, terpisah dari percakapan antar mahasiswa.
         return PesanTu::with('tu:id,nama,foto_profil')
@@ -109,8 +115,10 @@ class ChatController extends Controller
     // CATATAN (tambahan, tidak ada di diagram awal): diagram "Mengirim Pesan [Tata Usaha]" menggambar TU
     //   sebagai pihak yang membalas. Di kode TU disimulasikan (tanpa akun), jadi halaman ini hanya menampilkan
     //   pesan yang pernah dikirim user. Alasan: tidak ada login TU di sistem.
+    // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC use case: Muhammad Satrio Adjie
     public function showTu(int $idTu)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (percakapan dengan TU)
         $me = $this->mahasiswaId();
         $tu = InformasiTu::with('ruangan')->findOrFail($idTu);
         $meAvatar = Mahasiswa::where('id', $me)->value('foto_profil');
@@ -134,8 +142,10 @@ class ChatController extends Controller
 
     // Data lampiran untuk gelembung (null bila pesan tanpa lampiran).
     // CATATAN (tambahan, tidak ada di diagram awal): lampiran gambar/PDF pada chat. Lihat PesanController::bacaPesan().
+    // PIC kode: Anastasia Azzahra Rafif (UC-15/UC-16) | PIC use case: Muhammad Satrio Adjie (UC-15), Anastasia Azzahra Rafif (UC-16)
     private function lampiran($m): ?array
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         if (! $m->lampiran_path) {
             return null;
         }
@@ -149,8 +159,10 @@ class ChatController extends Controller
     }
 
     // Teks pratinjau di daftar percakapan: isi pesan, atau nama lampiran bila pesannya hanya lampiran.
+    // PIC kode: Anastasia Azzahra Rafif (UC-15/UC-16) | PIC use case: Muhammad Satrio Adjie (UC-15), Anastasia Azzahra Rafif (UC-16)
     private function pratinjau($m): string
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         if (! $m) {
             return '';
         }
@@ -159,8 +171,10 @@ class ChatController extends Controller
     }
 
     // Satu gelembung untuk x-chat_bubble. dibaca: null = pesan masuk.
+    // PIC kode: Anastasia Azzahra Rafif (UC-15/UC-16) | PIC use case: Muhammad Satrio Adjie (UC-15), Anastasia Azzahra Rafif (UC-16)
     private function gelembung(string $sisi, string $isi, string $waktu, ?string $avatar, ?bool $dibaca, ?array $lampiran = null): array
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         $w = Carbon::parse($waktu);
 
         return [
@@ -181,10 +195,13 @@ class ChatController extends Controller
     // CATATAN (tambahan, tidak ada di diagram): membuka percakapan menandai pesan lawan dan notifikasi
     //   "pesan baru" dari lawan itu sudah dibaca. Alasan: badge belum dibaca di daftar percakapan dan di
     //   ikon pesan harus turun setelah percakapan dibuka.
-    // CATATAN (beda dari diagram awal, penamaan): diagram menamai halaman ini lewat pesan 1.1 tanpa method;
-    //   di kode bernama show(). Alasan: konvensi resource controller Laravel untuk menampilkan satu data.
+    // CATATAN (beda dari diagram awal, logika): pada diagram pesan 1.1 langsung memanggil addMessage()
+    //   (1.1.1.1: Tambah Chat) lalu memuat view mengirim_pesan. Di kode membuka halaman (GET, show()) dipisah
+    //   dari mengirim pesan (POST, addMessage()). Alasan: membuka halaman tidak boleh menambah data.
+    // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC use case: Muhammad Satrio Adjie
     public function show(int $id)
     {
+        // UC-15: halaman mengirim_pesan (pada diagram dimuat oleh 1.1.1.1.1.1, lihat catatan)
         $me = $this->mahasiswaId();
 
         // CATATAN (tambahan): hanya peserta percakapan yang boleh membuka; selain itu 404.

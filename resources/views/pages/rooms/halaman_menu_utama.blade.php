@@ -1,4 +1,6 @@
+{{-- CATATAN penamaan: Layar ini punya beberapa nama boundary di sequence diagram: halaman_menu_utama (UC-01), Halaman_Menu_Utama (UC-16, UC-17), menu_utama (UC-14), home (UC-11). Nama file memakai versi huruf kecil halaman_menu_utama. --}}
 {{-- Dibuat oleh: Satya Azka Aqilla (5026241199) --}}
+{{-- Lifeline boundary pada sequence diagram: halaman_menu_utama (UC-01), Halaman_Menu_Utama (UC-16, UC-17); layar yang sama juga bernama menu_utama (UC-14) dan home (UC-11) --}}
 {{-- UC-02 Melihat Dashboard (Menu Utama) --}}
 @extends('layouts.app')
 

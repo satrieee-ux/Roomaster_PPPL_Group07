@@ -1,4 +1,4 @@
-{{-- Dibuat oleh: Satya Azka Aqilla (5026241199) --}}
+{{-- Dibuat oleh: Thalia Harnum Fathina (5026241201) --}}
 {{-- UC-04 Memeriksa Informasi & Fasilitas Ruangan --}}
 {{-- Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), tombol favorit lewat favoriteAction --}}
 

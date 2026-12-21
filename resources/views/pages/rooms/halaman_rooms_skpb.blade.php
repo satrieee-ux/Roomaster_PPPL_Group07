@@ -1,4 +1,5 @@
 {{-- Dibuat oleh: Satya Azka Aqilla (5026241199) --}}
+{{-- Lifeline boundary pada sequence diagram: halaman_rooms_skpb (UC-02) --}}
 {{-- UC-02 Melihat Dashboard (Menu Utama) --}}
 @extends('layouts.app')
 

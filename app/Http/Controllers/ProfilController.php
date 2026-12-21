@@ -1,6 +1,6 @@
 <?php
 
-// Dibuat oleh: Anastasia Azzahra Rafif (5026241036)
+// "PIC kode" per method = yang menerapkan kode. Bila PIC use case berbeda, ditulis juga "PIC use case".
 // Fitur tambahan Profil (di luar UC-01 s.d. UC-20): menu Profile, Account Info, Edit Profile,
 // ganti password, dan ganti akun.
 
@@ -46,14 +46,18 @@ class ProfilController extends Controller
     ];
 
     // [tambahan] Halaman menu Profile: identitas singkat + daftar menu.
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     public function showProfil()
     {
+        // [tambahan] tidak ada pesan di sequence diagram (fitur Profil)
         return view('pages.profile.profil', ['mahasiswa' => Auth::user()->mahasiswa]);
     }
 
     // [tambahan] Halaman Account Info: semua data akun (hanya baca).
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     public function showInfoAkun()
     {
+        // [tambahan] tidak ada pesan di sequence diagram (fitur Profil)
         $akun = Auth::user();
 
         return view('pages.profile.info_akun', [
@@ -65,8 +69,10 @@ class ProfilController extends Controller
     }
 
     // [tambahan] Halaman Edit Profile: ubah foto, nama, username, dan password.
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     public function showEditProfil()
     {
+        // [tambahan] tidak ada pesan di sequence diagram (fitur Profil)
         $akun = Auth::user();
 
         return view('pages.profile.edit_profil', [
@@ -76,8 +82,10 @@ class ProfilController extends Controller
     }
 
     // [tambahan] Simpan foto, nama, dan username. NRP dan Email ITS tidak bisa diubah.
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     public function simpanProfil(Request $request)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (fitur Profil)
         $akun = Auth::user();
         $mahasiswa = $akun->mahasiswa;
 
@@ -129,8 +137,10 @@ class ProfilController extends Controller
     }
 
     // [tambahan] Ganti password. Password lama wajib benar, password baru disimpan sebagai hash bcrypt.
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     public function gantiPassword(Request $request)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (fitur Profil)
         $data = $request->validate([
             'password_lama' => 'required|string|current_password',
             'password'      => 'required|string|min:6|confirmed|different:password_lama',
@@ -147,8 +157,10 @@ class ProfilController extends Controller
     }
 
     // [tambahan] Ganti akun: keluar dari akun ini, lalu arahkan ke halaman login.
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     public function gantiAkun(Request $request)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (fitur Profil)
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -157,8 +169,10 @@ class ProfilController extends Controller
     }
 
     // Ubah waktu dari database menjadi teks seperti "02 December 2026, 14:30 WIB". Kosong menjadi "-".
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     private function formatWaktu($waktu): string
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         return $waktu ? Carbon::parse($waktu)->format('d F Y, H:i').' WIB' : '-';
     }
 }
