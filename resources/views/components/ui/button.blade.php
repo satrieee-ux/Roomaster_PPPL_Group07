@@ -1,4 +1,4 @@
-{{-- Dibuat oleh: Muhammad Satrio Adjie (5026241065) --}}
+{{-- Dibuat oleh: Satya Azka Aqilla (5026241199) --}}
 {{-- Komponen bersama (dipakai lintas banyak UC) --}}
 {{-- Tombol. variant: primary|secondary|outline|soft|disabled. size: giant|large|medium|small|tiny.
      iconOnly = tombol bulat berisi satu ikon. Contoh:

@@ -1,4 +1,5 @@
 {{-- Dibuat oleh: Anastasia Azzahra Rafif (5026241036) --}}
+{{-- PIC use case: Muhammad Satrio Adjie (5026241065); kode dikerjakan oleh nama di atas --}}
 {{-- UC-15 Mengirim Pesan --}}
 {{-- Gelembung chat. Lampiran (gambar atau PDF) tampil di atas teks bila ada. side: in (masuk, abu) | out (keluar, gelap).
      Teks 14/20 dan padding 16 sesuai gambar referensi. Titik hijau online statis (sesuai Figma). --}}

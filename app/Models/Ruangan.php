@@ -33,18 +33,26 @@ class Ruangan extends Model
         return static::where('kode_ruangan', $kode)->first();
     }
 
-    // Ruangan rekomendasi: urut rata-rata rating tertinggi dari view v_ulasan_ruangan.
-    // Ruangan yang belum punya ulasan dianggap rating 0 (tetap ikut, di urutan bawah).
+    // Semua peminjaman ruangan ini (dipakai menghitung "Frequently Booked").
+    public function peminjaman()
+    {
+        return $this->hasMany(Peminjaman::class, 'id_ruangan');
+    }
+
+    // Ulasan ruangan ini dari view v_ulasan_ruangan (model UlasanRuangan).
+    public function ulasan()
+    {
+        return $this->hasMany(UlasanRuangan::class, 'id_ruangan');
+    }
+
+    // Ruangan rekomendasi: urut rata-rata rating tertinggi (relasi ulasan, withAvg Eloquent).
+    // Ruangan yang belum punya ulasan bernilai NULL dan berada di urutan bawah (urutan DESC MySQL/MariaDB).
     // Pakai: Ruangan::rekomendasi()->take(4)->get()
     public function scopeRekomendasi($query)
     {
-        $rataRating = UlasanRuangan::selectRaw('id_ruangan, AVG(rating) AS rata_rating')
-            ->groupBy('id_ruangan');
-
-        return $query->leftJoinSub($rataRating, 'u', 'u.id_ruangan', '=', 'data_ruangan.id')
-            ->select('data_ruangan.*')
-            ->orderByRaw('COALESCE(u.rata_rating, 0) DESC')
-            ->orderBy('data_ruangan.kode_ruangan');
+        return $query->withAvg('ulasan as rata_rating', 'rating')
+            ->orderByDesc('rata_rating')
+            ->orderBy('kode_ruangan');
     }
 
     // Ruangan dari peminjaman 'selesai' milik mahasiswa, ruangan unik, terbaru dulu (Recently Booked).

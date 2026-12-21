@@ -62,7 +62,7 @@ Route::middleware('auth')->group(function () {
 // ===== Akhir blok Satya =====
 
 // =====================================================================
-// ===== Tasia: UC-15 s.d. UC-20 (Chat, Notifikasi, QReport, Laporan)
+// ===== Tasia: UC-15 s.d. UC-20 (Chat, Notifikasi, QReport, Laporan). PIC use case UC-15: Satrio
 // Semua halaman wajib login. Route literal ditulis SEBELUM route {id}.
 // =====================================================================
 Route::middleware('auth')->group(function () {
@@ -72,6 +72,7 @@ Route::middleware('auth')->group(function () {
 
     // LaporanController
     Route::get('/qreporting', [LaporanController::class, 'scan'])->name('qreporting');
+    Route::get('/qreporting/scan', [RuanganController::class, 'ambilDataRuangan'])->name('qreporting.scan'); // UC-18: 2.1.1 ambilDataRuangan(QR)
     Route::get('/qreporting/report', [LaporanController::class, 'create'])->name('report.create');
     Route::post('/qreporting/report', [LaporanController::class, 'simpanLaporan'])->name('report.store');
     Route::get('/qreporting/submitted/{id}', [LaporanController::class, 'submitted'])->whereNumber('id')->name('report.submitted');
@@ -110,7 +111,8 @@ Route::middleware('auth')->group(function () {
 // =====================================================================
 // ===== Kerangka route UC-06 s.d. UC-14 (Peminjaman, Check-In/Out, Ulasan)
 // Dibuat oleh: Muhammad Satrio Adjie (5026241065)
-// Pengerjaan isi: Thalia (UC-06, 07, 11, 13, 14) dan Thoriq (UC-08, 09, 10, 12)
+// Pengerjaan isi (PIC kode): Thalia (UC-06, 07, 11, 13, 14) dan Thoriq (UC-08, 09, 10, 12).
+// PIC use case UC-12, 13, 14: Satrio
 // Nama method mengikuti Katalog Penamaan (bagian 4). [tambahan] = tidak ada di sequence diagram.
 // Route literal ditulis SEBELUM route {id}.
 // =====================================================================
@@ -143,7 +145,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/booking/{id}/ajukan', [PeminjamanController::class, 'simpanPengajuan'])->whereNumber('id')->name('booking.submit');
     Route::get('/booking/{id}/berhasil', [PeminjamanController::class, 'berhasil'])->whereNumber('id')->name('booking.berhasil');           // [tambahan]
 
-    // UC-12 Check-In (Thoriq) dan UC-13 Check-Out (Thalia): satu method sesuai Katalog,
+    // UC-12 Check-In (kode: Thoriq) dan UC-13 Check-Out (kode: Thalia); PIC use case: Satrio. satu method sesuai Katalog,
     // parameter aksi membedakan. {id} = id peminjaman
     Route::get('/checkin/{id}', [PeminjamanController::class, 'halamanRoomState'])->defaults('aksi', 'checkin')->whereNumber('id')->name('checkin');            // [tambahan]
     Route::post('/checkin/{id}', [PeminjamanController::class, 'updateRoomState'])->defaults('aksi', 'checkin')->whereNumber('id')->name('checkin.store');
@@ -153,7 +155,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/checkin/{id}/berhasil', [PeminjamanController::class, 'berhasilRoomState'])->defaults('aksi', 'checkin')->whereNumber('id')->name('checkin.success');     // [tambahan]
     Route::get('/checkout/{id}/berhasil', [PeminjamanController::class, 'berhasilRoomState'])->defaults('aksi', 'checkout')->whereNumber('id')->name('checkout.success');  // [tambahan]
 
-    // UC-14 (Thalia): ulasan, hanya setelah booking selesai
-    Route::post('/bookings/{id}/ulasan', [UlasanController::class, 'updateRoomState'])->whereNumber('id')->name('ulasan.store');
+    // UC-14 (kode: Thalia; PIC use case: Satrio): ulasan, hanya setelah booking selesai
+    Route::post('/bookings/{id}/ulasan', [UlasanController::class, 'addReview'])->whereNumber('id')->name('ulasan.store');
 });
 // ===== Akhir kerangka UC-06 s.d. UC-14 =====

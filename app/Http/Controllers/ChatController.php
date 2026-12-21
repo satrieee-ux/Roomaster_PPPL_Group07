@@ -1,6 +1,6 @@
 <?php
 
-// Dibuat oleh: Anastasia Azzahra Rafif (5026241036)
+// "PIC kode" per method = yang menerapkan kode. Bila PIC use case berbeda, ditulis juga "PIC use case".
 // UC-15 Mengirim Pesan (buka percakapan), UC-16 Melihat Daftar Percakapan
 // Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), tambah prefix pages. pada view
 //
@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Auth;
 class ChatController extends Controller
 {
     // id mahasiswa yang sedang login (asumsi sama dengan LaporanController).
+    // PIC kode: Anastasia Azzahra Rafif (UC-15/UC-16) | PIC use case: Muhammad Satrio Adjie (UC-15), Anastasia Azzahra Rafif (UC-16)
     private function mahasiswaId(): int
     {
         return (int) Auth::user()->id_mahasiswa;   // ASSUMPTION: lihat LaporanController
@@ -37,6 +38,7 @@ class ChatController extends Controller
     // CATATAN (tambahan, tidak ada di diagram): tiap baris memuat pesan terakhir, jumlah belum dibaca, dan
     //   foto lawan bicara, serta digabung dengan percakapan PIC TU (percakapanTu). Alasan: kartu daftar
     //   percakapan pada ScreenList menampilkan pratinjau, jam, dan badge belum dibaca.
+    // PIC kode: Anastasia Azzahra Rafif (UC-16)
     public function ambilDaftarPercakapan()
     {
         $me = $this->mahasiswaId();
@@ -78,10 +80,11 @@ class ChatController extends Controller
             ->orderBy('nama')->get();
 
         // 1.1.1.1.1.1.1: load view -> 1.1.1.1.1.1.1.1: tampilkan daftar percakapan
-        return view('pages.inbox.percakapan', compact('conversations', 'kontakTu'));
+        return view('pages.inbox.halaman_daftar_percakapan', compact('conversations', 'kontakTu'));
     }
 
     // Percakapan dengan PIC TU yang sudah pernah dikirimi pesan.
+    // PIC kode: Anastasia Azzahra Rafif (UC-16)
     private function percakapanTu(int $me)
     {
         // CATATAN (tambahan, tidak ada di diagram awal): percakapan dengan PIC TU. Alasan: ScreenList menambah
@@ -109,6 +112,7 @@ class ChatController extends Controller
     // CATATAN (tambahan, tidak ada di diagram awal): diagram "Mengirim Pesan [Tata Usaha]" menggambar TU
     //   sebagai pihak yang membalas. Di kode TU disimulasikan (tanpa akun), jadi halaman ini hanya menampilkan
     //   pesan yang pernah dikirim user. Alasan: tidak ada login TU di sistem.
+    // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC use case: Muhammad Satrio Adjie
     public function showTu(int $idTu)
     {
         $me = $this->mahasiswaId();
@@ -134,6 +138,7 @@ class ChatController extends Controller
 
     // Data lampiran untuk gelembung (null bila pesan tanpa lampiran).
     // CATATAN (tambahan, tidak ada di diagram awal): lampiran gambar/PDF pada chat. Lihat PesanController::bacaPesan().
+    // PIC kode: Anastasia Azzahra Rafif (UC-15/UC-16) | PIC use case: Muhammad Satrio Adjie (UC-15), Anastasia Azzahra Rafif (UC-16)
     private function lampiran($m): ?array
     {
         if (! $m->lampiran_path) {
@@ -149,6 +154,7 @@ class ChatController extends Controller
     }
 
     // Teks pratinjau di daftar percakapan: isi pesan, atau nama lampiran bila pesannya hanya lampiran.
+    // PIC kode: Anastasia Azzahra Rafif (UC-15/UC-16) | PIC use case: Muhammad Satrio Adjie (UC-15), Anastasia Azzahra Rafif (UC-16)
     private function pratinjau($m): string
     {
         if (! $m) {
@@ -159,6 +165,7 @@ class ChatController extends Controller
     }
 
     // Satu gelembung untuk x-chat_bubble. dibaca: null = pesan masuk.
+    // PIC kode: Anastasia Azzahra Rafif (UC-15/UC-16) | PIC use case: Muhammad Satrio Adjie (UC-15), Anastasia Azzahra Rafif (UC-16)
     private function gelembung(string $sisi, string $isi, string $waktu, ?string $avatar, ?bool $dibaca, ?array $lampiran = null): array
     {
         $w = Carbon::parse($waktu);
@@ -183,6 +190,7 @@ class ChatController extends Controller
     //   ikon pesan harus turun setelah percakapan dibuka.
     // CATATAN (beda dari diagram awal, penamaan): diagram menamai halaman ini lewat pesan 1.1 tanpa method;
     //   di kode bernama show(). Alasan: konvensi resource controller Laravel untuk menampilkan satu data.
+    // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC use case: Muhammad Satrio Adjie
     public function show(int $id)
     {
         $me = $this->mahasiswaId();

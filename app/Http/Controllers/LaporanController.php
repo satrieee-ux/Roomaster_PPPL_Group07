@@ -1,6 +1,6 @@
 <?php
 
-// Dibuat oleh: Anastasia Azzahra Rafif (5026241036)
+// "PIC kode" per method = yang menerapkan kode. Bila PIC use case berbeda, ditulis juga "PIC use case".
 // UC-18 Scan QR Ruangan, UC-19 Melaporkan Informasi Kerusakan Fasilitas, UC-20 Melihat Ringkasan & History Laporan
 // Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), tambah prefix pages. pada view dan validasi form laporan
 //
@@ -9,12 +9,10 @@
 // komentar = nomor pesan pada gambar diagram. Hal yang berbeda dari diagram ditandai "CATATAN" + alasannya.
 // Akses data memakai Eloquent ORM (tanpa DB::table).
 //
-// CATATAN umum (beda dari diagram awal, penamaan): pada diagram UC-19 dan UC-20, controller memanggil
-//   save(), getRingkasan(), dan getHistori() pada kelas Laporan Kerusakan. Di kode ketiganya diwujudkan
-//   sebagai query Eloquent (model LaporanKerusakan) langsung di method controller, tanpa method pembungkus.
-//   Alasan: tiap query hanya beberapa baris; method pembungkus tidak menambah logika apa pun.
-//   (Diperbarui: getRingkasan() dan getHistori() kini ada sebagai method di model LaporanKerusakan, sesuai diagram;
-//   hanya save() yang tetap berupa create()/update() Eloquent.)
+// Pesan ke entity Laporan Kerusakan pada diagram UC-19 dan UC-20 dipetakan ke model LaporanKerusakan:
+//   getRingkasan() dan getHistori() = method di model dengan nama yang sama.
+//   save() = LaporanKerusakan::create() / update(); keduanya memanggil Model::save() milik Eloquent,
+//   jadi tidak perlu method pembungkus bernama save() (akan menimpa save() bawaan Eloquent).
 
 namespace App\Http\Controllers;
 
@@ -49,43 +47,44 @@ class LaporanController extends Controller
 
     // ASSUMPTION: model auth profil_pengguna punya kolom id_mahasiswa.
     // Kalau login hanya menyimpan id di session, ganti dengan (int) session('id_mahasiswa').
+    // PIC kode: Anastasia Azzahra Rafif (UC-18/UC-19/UC-20)
     private function mahasiswaId(): int
     {
         return (int) Auth::user()->id_mahasiswa;
     }
 
-    // UC-18 (Tasia): Katalog menaruh ambilDataRuangan(QR) di RuanganController. Sengaja dipertahankan di
-    // LaporanController (scan() dan create()) karena langsung terkait alur laporan. Dicatat di Satrio, 21 Nov 2026.
+    // UC-18 Scan QR Ruangan.
     // Diagram awal "Scan QR v1.0":
     //   1: klik QReport -> halaman QReporting tampil   <- scan()
     //   2: scan/upload QR -> 2.1: kirim QR
-    //   2.1.1: ambilDataRuangan(QR) -> 2.1.1.1: getRuangan(QR) -> 2.1.1.1.1: dataRuangan   <- create() (cari ruangan dari ?kode=)
-    //   2.1.1.1.1.1: dataRuangan -> 2.1.1.1.1.1.1: load view detail kerusakan -> tampilkan detail kerusakan
-    // CATATAN (beda dari diagram awal, penamaan dan lokasi): pada diagram ambilDataRuangan(QR) berada di
-    //   RuanganController. Di kode dipecah: scan() menampilkan halaman scan, create() mencari ruangan dari kode
-    //   hasil scan (parameter ?kode=). Alasan: langsung terkait alur laporan, dan pembacaan QR dilakukan
-    //   kamera di peramban sehingga server hanya menerima kode ruangannya.
+    //   2.1.1: ambilDataRuangan(QR) -> 2.1.1.1: getRuangan(QR) -> 2.1.1.1.1: dataRuangan   <- RuanganController::ambilDataRuangan()
+    //   2.1.1.1.1.1: dataRuangan -> 2.1.1.1.1.1.1: load view detail kerusakan -> tampilkan detail kerusakan   <- create()
     // CATATAN (beda dari diagram awal, logika): scan() menyediakan daftar kode ruangan untuk simulasi scan.
     //   Alasan: pembacaan kamera tidak bisa dijalankan saat demo di laptop, sehingga dipilih kode dari daftar.
+    // PIC kode: Anastasia Azzahra Rafif (UC-18)
     public function scan()
     {
         // Simulasi hasil scan: pakai kode ruangan pertama di data dummy
         $daftarKode = Ruangan::orderBy('id')->pluck('kode_ruangan')->all();
         $kodeDemo = $daftarKode[0] ?? '';
 
-        return view('pages.laporan.Qreporting', compact('kodeDemo', 'daftarKode'));
+        return view('pages.laporan.halaman_qreporting', compact('kodeDemo', 'daftarKode'));
     }
 
-    // UC-19: form laporan. ?kode=SI-4202 (hasil scan) | ?draft=ID (lanjut draft)
+    // UC-19: form laporan (view detail kerusakan). ?ruangan=ID (hasil scan) | ?draft=ID (lanjut draft)
+    // CATATAN (logika): view detail kerusakan dibuka lewat redirect dari ambilDataRuangan(QR). Alasan: form yang sama
+    //   juga dipakai melanjutkan draft laporan (UC-19), dan redirect mencegah kirim ulang saat halaman di-refresh.
     // Diagram awal "Melaporkan Informasi Kerusakan Fasilitas v1.0": pesan 1 "isi form detail" (di layar).
     // CATATAN (tambahan, tidak ada di diagram): ?draft=ID melanjutkan draft laporan. Alasan: ScreenList
     //   menambah tombol "Save as Draft" dan kartu draft di riwayat laporan.
+    // PIC kode: Anastasia Azzahra Rafif (UC-18/UC-19)
     public function create(Request $request)
     {
         $draft = null;
         // Hanya teks yang diterima; bentuk lain (mis. ?kode[]=x) dianggap kosong.
         $idDraft = is_string($request->query('draft')) ? $request->query('draft') : '';
-        $kode = is_string($request->query('kode')) ? $request->query('kode') : '';
+        // ?ruangan=ID dikirim RuanganController::ambilDataRuangan() setelah getRuangan(QR) berhasil
+        $idRuangan = is_string($request->query('ruangan')) ? $request->query('ruangan') : '';
 
         if (ctype_digit($idDraft)) {
             $draft = LaporanKerusakan::milik($this->mahasiswaId())
@@ -94,10 +93,10 @@ class LaporanController extends Controller
                 ->first();
         }
 
-        // 2.1.1.1: getRuangan(QR) -> 2.1.1.1.1: dataRuangan (cari ruangan dari draft atau dari kode hasil scan)
+        // dataRuangan: dari draft, atau dari ruangan hasil ambilDataRuangan(QR)
         $ruangan = $draft
             ? Ruangan::find($draft->id_ruangan)
-            : Ruangan::getRuangan($kode);
+            : (ctype_digit($idRuangan) ? Ruangan::find((int) $idRuangan) : null);
 
         abort_if(! $ruangan, 404, 'Ruangan tidak ditemukan.');
 
@@ -128,12 +127,13 @@ class LaporanController extends Controller
             : [];
 
         // 2.1.1.1.1.1.1: load view detail kerusakan -> tampilkan detail kerusakan
-        return view('pages.laporan.laporkerusakan', compact('location', 'categories', 'draft', 'bukti') + [
+        return view('pages.laporan.halaman_reporting_detail_kerusakan', compact('location', 'categories', 'draft', 'bukti') + [
             'batas' => $this->batasUnggah(),
         ]);
     }
 
     // Batas unggah efektif: aturan aplikasi dibatasi lagi oleh php.ini.
+    // PIC kode: Anastasia Azzahra Rafif (UC-19)
     private function batasUnggah(): array
     {
         $byte = function (string $nilai): int {
@@ -169,6 +169,7 @@ class LaporanController extends Controller
     //   bukti (tabel bukti_laporan) dalam satu transaksi. Alasan: ScreenList punya "Save as Draft", dan bukti
     //   foto/video disimpan bersama laporan agar tidak ada laporan tanpa bukti yang sudah diunggah.
     // CATATAN (tambahan): KirimSekali::klaim() mencegah laporan tersimpan dua kali saat tombol Send ditekan dua kali.
+    // PIC kode: Anastasia Azzahra Rafif (UC-19)
     public function simpanLaporan(Request $request)
     {
         $wajib = $request->input('aksi') === 'kirim' ? 'required' : 'nullable';
@@ -290,6 +291,7 @@ class LaporanController extends Controller
     // Diagram awal: 2.1.1.1.1.1.1.1: tampilkan halaman report submitted (dimuat lewat redirect dari simpanLaporan()).
     // CATATAN (beda dari diagram awal): halaman ini method sendiri, bukan langsung dari simpanLaporan().
     //   Alasan: pola Post/Redirect/Get; refresh halaman tidak mengirim ulang laporan.
+    // PIC kode: Anastasia Azzahra Rafif (UC-19)
     public function submitted(int $id)
     {
         $laporan = LaporanKerusakan::milik($this->mahasiswaId())->where('id', $id)->first();
@@ -297,7 +299,7 @@ class LaporanController extends Controller
 
         $kode = str_pad($laporan->id, 6, '0', STR_PAD_LEFT);   // guide 3.1
 
-        return view('pages.laporan.laporkerusakan_submitted', compact('laporan', 'kode'));
+        return view('pages.laporan.halaman_report_submitted', compact('laporan', 'kode'));
     }
 
     // UC-20: ringkasan satu laporan
@@ -307,6 +309,7 @@ class LaporanController extends Controller
     //   1.1.1.1: getRingkasan() -> 1.1.1.1.1: dataRingkasan -> 1.1.1.1.1.1: dataRingkasan
     //   1.1.1.1.1.1.1: load view report summary -> 1.1.1.1.1.1.1.1: tampilkan report summary
     //   [alt] 3: klik Details di History -> 3.1.1: ambilRingkasanLaporan(id) (alur sama)
+    // PIC kode: Anastasia Azzahra Rafif (UC-20)
     public function ambilRingkasanLaporan(int $id)
     {
         // 1.1.1.1: getRingkasan() + 1.1.1.1.1: dataRingkasan (laporan milik user, beserta data ruangannya)
@@ -335,7 +338,7 @@ class LaporanController extends Controller
         ];
 
         // 1.1.1.1.1.1.1: load view report summary -> tampilkan report summary
-        return view('pages.laporan.ringkasanlaporan', compact('report'));
+        return view('pages.laporan.halaman_ringkasan_laporan', compact('report'));
     }
 
     // UC-20: riwayat laporan milik user. ?filter=pending|diproses|selesai
@@ -345,6 +348,7 @@ class LaporanController extends Controller
     //   2.1.1.1.1.1.1: load view Report History -> 2.1.1.1.1.1.1.1: tampilkan Report History
     // CATATAN (tambahan): ?filter=pending|diproses|selesai (tab riwayat). Alasan: ScreenList riwayat laporan
     //   punya tab All, Pending, In Progress, Resolved; draft hanya muncul di tab All.
+    // PIC kode: Anastasia Azzahra Rafif (UC-20)
     public function ambilHistoriLaporan(Request $request)
     {
         $filter = $request->query('filter');
@@ -367,6 +371,6 @@ class LaporanController extends Controller
         $active = ['pending' => 'Pending', 'diproses' => 'In Progress', 'selesai' => 'Resolved'][$filter] ?? 'All';
 
         // 2.1.1.1.1.1.1: load view Report History -> tampilkan Report History
-        return view('pages.laporan.riwayatlaporan', compact('reports', 'active'));
+        return view('pages.laporan.halaman_history_laporan', compact('reports', 'active'));
     }
 }

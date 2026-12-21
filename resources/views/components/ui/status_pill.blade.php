@@ -1,4 +1,4 @@
-{{-- Dibuat oleh: Muhammad Satrio Adjie (5026241065) --}}
+{{-- Dibuat oleh: Thalia Harnum Fathina (5026241201) --}}
 {{-- Komponen bersama (dipakai lintas banyak UC) --}}
 
 {{-- Status pill yang mengikuti ENUM peminjaman dan laporan pada DDL Roomaster. --}}

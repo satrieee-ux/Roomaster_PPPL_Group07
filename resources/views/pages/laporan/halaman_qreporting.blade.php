@@ -1,4 +1,6 @@
+{{-- CATATAN penamaan: Di sequence diagram boundary ini bernama "Halaman_QReporting" (huruf besar), tidak sesuai format snake_case huruf kecil. Nama file diseragamkan menjadi halaman_qreporting. --}}
 {{-- Dibuat oleh: Anastasia Azzahra Rafif (5026241036) --}}
+{{-- Lifeline boundary pada sequence diagram: Halaman_QReporting (UC-18) --}}
 {{-- UC-18 Scan QR Ruangan --}}
 @extends('layouts.app')
 
@@ -18,7 +20,7 @@
       <p id="qr-status" class="absolute inset-x-5 top-5 z-10 hidden rounded-xl bg-white px-4 py-3 text-center text-[14px] leading-5 font-medium text-grey-800 shadow-card" role="status"></p>
 
       {{-- Bingkai pemindai: ketuk = anggap QR terbaca (simulasi) → form laporan dengan kode ruangan --}}
-      <a href="{{ url('/qreporting/report?kode='.($kodeDemo ?? '')) }}" aria-label="Pindai QR" class="absolute left-1/2 top-[153px] size-[230px] -translate-x-1/2">
+      <a href="{{ route('qreporting.scan', ['kode' => $kodeDemo ?? '']) }}" aria-label="Pindai QR" class="absolute left-1/2 top-[153px] size-[230px] -translate-x-1/2">
         <span class="absolute left-0 top-0 size-10 rounded-tl-2xl border-l-[3px] border-t-[3px] border-white"></span>
         <span class="absolute right-0 top-0 size-10 rounded-tr-2xl border-r-[3px] border-t-[3px] border-white"></span>
         <span class="absolute bottom-0 left-0 size-10 rounded-bl-2xl border-b-[3px] border-l-[3px] border-white"></span>
@@ -60,7 +62,7 @@
     var gambar = document.getElementById('qr-gambar');
     var daftarKode = @json($daftarKode ?? []);
     var kodeDemo = @json($kodeDemo ?? '');
-    var dasar = @json(route('report.create'));
+    var dasar = @json(route('qreporting.scan'));
 
     function buka(kode, jeda) {
       setTimeout(function () { location.assign(dasar + '?kode=' + encodeURIComponent(kode)); }, jeda);

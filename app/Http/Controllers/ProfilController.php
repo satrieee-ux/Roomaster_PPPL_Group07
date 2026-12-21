@@ -1,6 +1,6 @@
 <?php
 
-// Dibuat oleh: Anastasia Azzahra Rafif (5026241036)
+// "PIC kode" per method = yang menerapkan kode. Bila PIC use case berbeda, ditulis juga "PIC use case".
 // Fitur tambahan Profil (di luar UC-01 s.d. UC-20): menu Profile, Account Info, Edit Profile,
 // ganti password, dan ganti akun.
 
@@ -46,12 +46,14 @@ class ProfilController extends Controller
     ];
 
     // [tambahan] Halaman menu Profile: identitas singkat + daftar menu.
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     public function showProfil()
     {
         return view('pages.profile.profil', ['mahasiswa' => Auth::user()->mahasiswa]);
     }
 
     // [tambahan] Halaman Account Info: semua data akun (hanya baca).
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     public function showInfoAkun()
     {
         $akun = Auth::user();
@@ -65,6 +67,7 @@ class ProfilController extends Controller
     }
 
     // [tambahan] Halaman Edit Profile: ubah foto, nama, username, dan password.
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     public function showEditProfil()
     {
         $akun = Auth::user();
@@ -76,6 +79,7 @@ class ProfilController extends Controller
     }
 
     // [tambahan] Simpan foto, nama, dan username. NRP dan Email ITS tidak bisa diubah.
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     public function simpanProfil(Request $request)
     {
         $akun = Auth::user();
@@ -129,6 +133,7 @@ class ProfilController extends Controller
     }
 
     // [tambahan] Ganti password. Password lama wajib benar, password baru disimpan sebagai hash bcrypt.
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     public function gantiPassword(Request $request)
     {
         $data = $request->validate([
@@ -147,6 +152,7 @@ class ProfilController extends Controller
     }
 
     // [tambahan] Ganti akun: keluar dari akun ini, lalu arahkan ke halaman login.
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     public function gantiAkun(Request $request)
     {
         Auth::logout();
@@ -157,6 +163,7 @@ class ProfilController extends Controller
     }
 
     // Ubah waktu dari database menjadi teks seperti "02 December 2026, 14:30 WIB". Kosong menjadi "-".
+    // PIC kode: Anastasia Azzahra Rafif (fitur tambahan Profil)
     private function formatWaktu($waktu): string
     {
         return $waktu ? Carbon::parse($waktu)->format('d F Y, H:i').' WIB' : '-';

@@ -1,4 +1,6 @@
+{{-- CATATAN penamaan: Di sequence diagram boundary ini bernama "Halaman_Report_Submitted" (huruf besar), tidak sesuai format snake_case huruf kecil. Nama file diseragamkan menjadi halaman_report_submitted. --}}
 {{-- Dibuat oleh: Anastasia Azzahra Rafif (5026241036) --}}
+{{-- Lifeline boundary pada sequence diagram: Halaman_Report_Submitted (UC-19) --}}
 {{-- UC-19 Melaporkan Informasi Kerusakan Fasilitas --}}
 @extends('layouts.app')
 

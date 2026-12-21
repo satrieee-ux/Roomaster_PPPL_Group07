@@ -1,4 +1,4 @@
-{{-- Dibuat oleh: Muhammad Satrio Adjie (5026241065) --}}
+{{-- Dibuat oleh: Satya Azka Aqilla (5026241199) --}}
 {{-- Komponen bersama (dipakai lintas banyak UC) --}}
 {{-- Dasar popup. Buka: elemen apa pun dengan data-popup-open="ID". Tutup: data-popup-close, atau klik latar gelap.
      Slot: default (isi), body (pesan kaya/HTML), actions (tombol). stack=true → tombol bertumpuk. --}}

@@ -1,4 +1,5 @@
 {{-- Dibuat oleh: Satya Azka Aqilla (5026241199) --}}
+{{-- Lifeline boundary pada sequence diagram: halaman_room_detail (UC-04) --}}
 {{-- UC-04 Memeriksa Informasi & Fasilitas Ruangan --}}
 {{-- Diperbaiki oleh: Muhammad Satrio Adjie (5026241065), disamakan dengan gambar referensi dan perbaikan bug --}}
 @extends('layouts.app')

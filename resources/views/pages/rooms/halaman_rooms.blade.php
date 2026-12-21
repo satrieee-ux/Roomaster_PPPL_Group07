@@ -1,4 +1,6 @@
+{{-- CATATAN penamaan: Layar ini punya dua nama boundary di sequence diagram: halaman_rooms (UC-02) dan halaman_dashboard (UC-03, UC-04). Nama file memakai halaman_rooms. --}}
 {{-- Dibuat oleh: Satya Azka Aqilla (5026241199) --}}
+{{-- Lifeline boundary pada sequence diagram: halaman_rooms (UC-02), halaman_dashboard (UC-03, UC-04) --}}
 {{-- UC-02 Melihat Dashboard (Menu Utama) --}}
 @extends('layouts.app')
 

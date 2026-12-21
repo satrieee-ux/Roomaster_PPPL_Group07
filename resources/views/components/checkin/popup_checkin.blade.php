@@ -1,4 +1,5 @@
 {{-- Dibuat oleh: Muhammad Trinanda Thoriq (5026241124) --}}
+{{-- PIC use case: Muhammad Satrio Adjie (5026241065); kode dikerjakan oleh nama di atas --}}
 {{-- UC-12 Check-In Ruangan --}}
 {{-- Pop-up Check-In: "Are you sure?". Dibuka dengan data-popup-open="popup-checkin".
      Pakai:
