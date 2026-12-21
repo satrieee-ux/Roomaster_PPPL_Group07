@@ -38,10 +38,11 @@ class AkunController extends Controller
         'max'      => ':attribute maksimal :max karakter.',
     ];
 
-    // [tambahan] Halaman intro (UC-01 tidak punya sequence diagram)
+    // [tambahan] Halaman intro (tidak digambar di sequence diagram UC-01)
     // PIC kode: Satya Azka Aqilla (UC-01)
     public function splash()
     {
+        // [tambahan] tidak ada pesan di sequence diagram (halaman intro)
         return view('pages.auth.splash');
     }
 
@@ -53,11 +54,12 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01)
     public function showLogin()
     {
+        // 1.1.1: showLogin() -> 1.1.2: Form Login
         return view('pages.auth.halaman_login');
     }
 
     // [tambahan] Login testing tanpa MyITS
-    // Diagram awal "Login Akun Peminjam Eksternal v1.1":
+    // Mengacu diagram lama "Login Akun Peminjam Eksternal v1.1" (tidak ada di sequence diagram final UC-01):
     //   3: Klik Login -> 3.1: Kirim data login -> 3.1.1: login()
     //   3.1.1.1: Cek data login -> 3.1.1.2: Load data akun -> 3.1.1.3: Validasi email & password
     //   [Data valid] 3.1.1.4: Data valid -> 3.1.2: Buka menu -> 3.1.2.1: Tampilkan menu utama
@@ -70,6 +72,7 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01)
     public function login(Request $request)
     {
+        // [tambahan] tidak ada pesan di sequence diagram UC-01 (login akun testing username + password)
         $data = $request->validate([
             'username' => 'required|string',
             'password' => 'required|string',
@@ -106,6 +109,7 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01)
     public function showSignup()
     {
+        // [tambahan] tidak ada pesan di sequence diagram (halaman Sign Up)
         return view('pages.auth.signup');
     }
 
@@ -113,6 +117,7 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01)
     public function register(Request $request)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (simpan Sign Up)
         $data = $request->validate([
             'nama'      => 'required|string|max:100',
             'nrp'       => 'required|string|max:20|unique:mahasiswa_its,nrp',
@@ -156,6 +161,7 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01)
     public function redirectToMyITS()
     {
+        // 2.1.1: redirect toMyITS() -> 2.1.2: Arahkan ke halaman login ITS
         // 2.1.3: showPilihAkunITS()
         return $this->showPilihAkunITS();
     }
@@ -164,6 +170,7 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01)
     private function showPilihAkunITS()
     {
+        // 2.1.3: showPilihAkunITS() -> 2.1.3.1: Tampilkan pilihan akun
         return view('pages.auth.halaman_pilih_akun_its');
     }
 
@@ -173,6 +180,7 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01)
     public function showEmailITS()
     {
+        // 3.1: Buka halaman akun student -> 3.1.1: Tampilkan form email (pesan antar-boundary)
         return view('pages.auth.halaman_email_its');
     }
 
@@ -183,6 +191,7 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01)
     public function showPasswordITS(Request $request)
     {
+        // 6.1: Buka Halaman password -> 6.1.1: Tampilkan form password (pesan antar-boundary)
         $data = $request->validate(['email' => 'required|email']);
 
         if (! Mahasiswa::where('email_its', $data['email'])->exists()) {
@@ -209,6 +218,7 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01)
     public function handleMyITSCallback(Request $request)
     {
+        // 9.1.1: handleMyITSCallback()
         $data = $request->validate([
             'email'    => 'required|email',
             'password' => 'required|string', // hanya simulasi, isinya tidak dicek
@@ -235,6 +245,7 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01)
     public function logout(Request $request)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (logout)
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -251,6 +262,7 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01/UC-02)
     public function showHome()
     {
+        // 9.1.1.6.1: showHome() -> 9.1.1.6.1.1: Tampilkan halaman menu utama
         $mahasiswa = Auth::user()->mahasiswa;
 
         return view('pages.rooms.halaman_menu_utama', [
@@ -266,6 +278,7 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01/UC-02)
     private function bookingTerdekat(int $idMahasiswa): ?array
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram (bagian Upcoming Bookings di showHome)
         $hariIni = now()->toDateString();
         $jamSekarang = now()->format('H:i:s');
 
@@ -309,6 +322,7 @@ class AkunController extends Controller
     // PIC kode: Satya Azka Aqilla (UC-01)
     private function catatWaktuLogin(): void
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram (dipakai login dan handleMyITSCallback)
         $akun = Auth::user();
         $akun->terakhir_login = now();
         $akun->save();

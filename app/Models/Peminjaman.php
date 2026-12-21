@@ -34,7 +34,7 @@ class Peminjaman extends Model
         return $this->hasMany(DokumenPeminjaman::class, 'id_peminjaman');
     }
 
-    // Pesan ambilJadwal(tanggal) pada diagram UC-08 (4.1.1.1): peminjaman yang menahan slot ruangan pada tanggal itu.
+    // Pesan ambilJadwal(ruangan, tanggal) pada diagram UC-08 (4.1.1.1): peminjaman yang menahan slot ruangan pada tanggal itu.
     public static function ambilJadwal(int $idRuangan, string $tanggal)
     {
         return static::where('id_ruangan', $idRuangan)

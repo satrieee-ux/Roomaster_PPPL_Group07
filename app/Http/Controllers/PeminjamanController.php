@@ -52,6 +52,7 @@ class PeminjamanController extends Controller
     // PIC kode: Thalia Harnum Fathina (UC-07)
     public function daftarPengajuan()
     {
+        // 1.1.1: daftarPengajuan()
         // 1.1.1.1: ambilPeminjaman(idMahasiswa) + 1.1.1.2: daftarPeminjaman
         return $this->tampilkanDaftar('all');
     }
@@ -72,6 +73,7 @@ class PeminjamanController extends Controller
     // PIC kode: Thalia Harnum Fathina (UC-07)
     public function filterPengajuan(string $kategori)
     {
+        // 2.1.1: filterPengajuan(kategori)
         // 2.1.1.1: cariPeminjaman(kategori) + 2.1.1.2: daftarPeminjaman
         return $this->tampilkanDaftar($kategori);
     }
@@ -81,6 +83,7 @@ class PeminjamanController extends Controller
     // PIC kode: Thalia Harnum Fathina (UC-07)
     private function tampilkanDaftar(string $kategori)
     {
+        // 1.1.1.1 / 2.1.1.1: ambilPeminjaman(idMahasiswa) / cariPeminjaman(kategori) -> 1.1.1.2 / 2.1.1.2: daftarPeminjaman
         $idMahasiswa = (int) Auth::user()->id_mahasiswa;
 
         // Data dari view v_peminjaman_tampil (model PeminjamanTampil) + lokasi dan foto_ruangan dari data_ruangan
@@ -134,6 +137,7 @@ class PeminjamanController extends Controller
     // PIC kode: Thalia Harnum Fathina (UC-06)
     public function riwayat(int $id)
     {
+        // 1.1.1: riwayat(idPeminjaman)  | dipakai juga UC-11 5.1.1: dataPeminjaman(id) (tombol View Booking Details)
         // 1.1.1.1: cariPeminjaman(idPeminjaman) + 1.1.1.2: dataPeminjaman
         $p = $this->cariPeminjaman($id);
         // CATATAN (tambahan, tidak ada di diagram): data ruangan (fasilitas, kapasitas) dan baris view
@@ -164,6 +168,7 @@ class PeminjamanController extends Controller
     // PIC kode: Thalia Harnum Fathina (UC-07)
     public function hapusDraftPeminjaman(int $id)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (hapus draft)
         $p = $this->cariPeminjaman($id);
         abort_if($p->status !== 'draft', 403, 'Hanya draft yang dapat dihapus.');
         $this->hapusDraft($p);
@@ -180,6 +185,7 @@ class PeminjamanController extends Controller
     // PIC kode: Thalia Harnum Fathina (UC-06)
     private function cariPeminjaman(int $id): Peminjaman
     {
+        // UC-06 1.1.1.1: cariPeminjaman(idPeminjaman) -> 1.1.1.2: dataPeminjaman
         return Peminjaman::where('id', $id)->where('id_mahasiswa', $this->idMahasiswa())->firstOrFail();
     }
 
@@ -187,6 +193,7 @@ class PeminjamanController extends Controller
     // PIC kode: Thalia Harnum Fathina (UC-06)
     private function dataRingkasan(Peminjaman $p, Ruangan $ruangan): array
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram (menyusun data ringkasan)
         return [
             'code'          => str_pad($p->id, 6, '0', STR_PAD_LEFT),
             'room'          => $ruangan->nama_ruangan ?: $ruangan->kode_ruangan,
@@ -219,6 +226,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function idMahasiswa(): int
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         return (int) Auth::user()->id_mahasiswa;
     }
 
@@ -226,6 +234,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function draftLengkap(Peminjaman $draft): bool
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         foreach (['nama_kegiatan', 'tujuan', 'departemen_penyelenggara', 'tanggal_pakai', 'waktu_mulai', 'waktu_selesai'] as $k) {
             if ($draft->{$k} === null || $draft->{$k} === '') {
                 return false;
@@ -239,17 +248,18 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function draftSaya(int $idRuangan): ?Peminjaman
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         return Peminjaman::draftUntuk($this->idMahasiswa(), $idRuangan)->first();
     }
 
-    // UC-08: ambilJadwal(tanggal) (diagram 4.1.1.1) -> dikerjakan di sini. Data jadwal = peminjaman ruangan itu.
+    // UC-08: ambilJadwal(ruangan, tanggal) (diagram 4.1.1.1) -> dikerjakan di sini. Data jadwal = peminjaman ruangan itu.
     // Jam (8-19) yang ditahan peminjaman 'disetujui'/'berlangsung' di ruangan dan tanggal itu.
     // Peminjaman 13:00-15:00 menjadi [13, 14]. Draft dan pending tidak menahan slot.
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function jamTerpakai(int $idRuangan, string $tanggal): array
     {
+        // 4.1.1.1: ambilJadwal(ruangan, tanggal) -> 4.1.1.2: Data jadwal
         $jam = [];
-        // 4.1.1.1: ambilJadwal(tanggal) + 4.1.1.2: dataJadwal
         $rows = Peminjaman::ambilJadwal($idRuangan, $tanggal);
 
         foreach ($rows as $r) {
@@ -268,6 +278,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function jamLewat(string $tanggal): array
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram (jam yang sudah lewat hari ini)
         $hariIni = now()->toDateString();
         if ($tanggal > $hariIni) {
             return [];
@@ -287,6 +298,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function jamTidakTersedia(int $idRuangan, string $tanggal): array
     {
+        // 4.1.1.1 + 4.1.1.2: jadwal terpakai digabung jam yang sudah lewat
         $gabung = array_unique(array_merge($this->jamTerpakai($idRuangan, $tanggal), $this->jamLewat($tanggal)));
         sort($gabung);
 
@@ -300,6 +312,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function slotBentrok(int $idRuangan, string $tanggal, string $mulai, string $selesai): bool
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram (cek bentrok saat simpan draft)
         return Peminjaman::where('id_ruangan', $idRuangan)
             ->where('tanggal_pakai', $tanggal)
             ->whereIn('status', ['disetujui', 'berlangsung'])
@@ -312,6 +325,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-09)
     private function dataDokumen(Ruangan $ruangan, Peminjaman $draft): array
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         return [
             'ruangan'    => $ruangan,
             'peminjaman' => $draft,
@@ -323,6 +337,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     private function hapusDraft(Peminjaman $draft): void
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         $paths = $draft->dokumen()->pluck('path_berkas')->all();
         $draft->delete();
         Storage::disk('local')->delete($paths);
@@ -339,6 +354,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     public function isiFormulir(Request $request, int $id)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (pesan 1-3 UC-08 hanya interaksi layar formulir)
         $ruangan = Ruangan::findOrFail($id);
         $draft = $this->draftSaya($id);
         // Kembali dari halaman dokumen/ringkasan booking yang sama = lanjut, tanpa menanyakan "Draft Found" lagi.
@@ -372,7 +388,7 @@ class PeminjamanController extends Controller
     //   4: Klik Check Availability
     //   4.1: Cek ketersediaan
     //   4.1.1: cekKetersediaan()            <- method ini
-    //   4.1.1.1: ambilJadwal(tanggal)       -> jamTerpakai()
+    //   4.1.1.1: ambilJadwal(ruangan, tanggal)       -> jamTerpakai()
     //   4.1.1.2: Data jadwal
     //   4.1.2: Jadwal tersedia
     //   4.2: Tampilkan jadwal
@@ -381,11 +397,12 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     public function cekKetersediaan(Request $request, int $id)
     {
+        // 4.1.1: cekKetersediaan()
         $ruangan = Ruangan::findOrFail($id);
         // CATATAN (tambahan): validasi format tanggal tidak digambar. Alasan: tanggal diterima lewat query string.
         $request->validate(['tanggal' => 'required|date_format:Y-m-d']);
         $tanggal = $request->query('tanggal');
-        // 4.1.1.1: ambilJadwal(tanggal) + 4.1.1.2: Data jadwal
+        // 4.1.1.1: ambilJadwal(ruangan, tanggal) + 4.1.1.2: Data jadwal
         // CATATAN (tambahan): jam yang sudah lewat hari ini ikut dianggap tidak tersedia (jamLewat).
         //   Alasan: mencegah user memilih jam yang sudah berlalu.
         $jam = $this->jamTidakTersedia($id, $tanggal);
@@ -413,6 +430,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     public function simpanDraft(Request $request, int $id)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (simpan draft)
         Ruangan::findOrFail($id);
 
         // + Satrio: aturan sesuai DDL peminjaman; pesan per kolom tampil di bawah field (x-form_error)
@@ -465,6 +483,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     public function simpanDraftKeluar(Request $request, int $id)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (Back/X: Save as Draft)
         Ruangan::findOrFail($id);
 
         $data = $request->validate([
@@ -520,6 +539,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-08)
     public function timpaDraft(int $id)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (timpa draft lama)
         Ruangan::findOrFail($id);
         if ($draft = $this->draftSaya($id)) {
             $this->hapusDraft($draft);
@@ -532,6 +552,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-09)
     public function halamanDokumen(int $id)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (halaman Melampirkan Dokumen)
         $ruangan = Ruangan::findOrFail($id);
         $draft = $this->draftSaya($id);
         if (! $draft || ! $this->draftLengkap($draft)) {
@@ -555,6 +576,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-09)
     public function uploadDokumen(Request $request, int $id)
     {
+        // 1.1.1 / 2.1.1: uploadDokumen()
         Ruangan::findOrFail($id);
         $draft = $this->draftSaya($id);
         if (! $draft || ! $this->draftLengkap($draft)) {
@@ -619,6 +641,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-10)
     public function ambilDokumen(int $id)
     {
+        // 1.1.1.3: ambilDokumen() -> 1.1.1.4: Data berkas
         $ruangan = Ruangan::findOrFail($id);
         $draft = $this->draftSaya($id);
         if (! $draft || ! $this->draftLengkap($draft)) {
@@ -642,6 +665,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-10)
     public function hapusDokumen(Request $request, int $id)
     {
+        // 1.1.1: hapusDokumen()
         Ruangan::findOrFail($id);
         $draft = $this->draftSaya($id);
         if (! $draft || ! $this->draftLengkap($draft)) {
@@ -663,12 +687,13 @@ class PeminjamanController extends Controller
     }
 
     // UC-11 (Thalia) -> pages.booking_ringkasanpeminjaman
-    // CATATAN (tambahan, tidak ada di diagram awal): diagram UC-11 ("Memesan Ruangan V1.0") dimulai dari
-    //   halaman Summary dan langsung ke Finish Booking. Method ini menyiapkan data halaman ringkasan itu.
-    //   Alasan: ringkasan harus memuat data draft (ruangan, jadwal, dokumen) sebelum user menekan kirim.
+    // CATATAN (beda dari diagram awal, logika): pada diagram UC-11 ("Memesan Ruangan V1.0") pesan 1.1
+    //   "Buka halaman Confirmation" langsung antar-boundary, tanpa controller. Di kode halaman ini dibuka lewat
+    //   route dan method ini. Alasan: ringkasan harus memuat data draft (ruangan, jadwal, dokumen) dari database.
     // PIC kode: Thalia Harnum Fathina (UC-11)
     public function ambilDataPeminjaman(int $id)
     {
+        // 1.1: Buka halaman Confirmation -> 1.2: Ringkasan peminjaman ditampilkan (pesan antar-boundary, lihat catatan)
         $ruangan = Ruangan::with('fasilitas')->findOrFail($id);
         $draft = $this->draftSaya($id);
         if (! $draft || ! $this->draftLengkap($draft)) {
@@ -690,23 +715,23 @@ class PeminjamanController extends Controller
     // UC-11 (Thalia): kirim pengajuan (draft -> pending). Trigger database mengisi tanggal_pengajuan,
     // riwayat, dan notifikasi. Setelah itu {id} di URL berikutnya = id PEMINJAMAN.
     // Diagram awal: "Memesan Ruangan V1.0".
-    //   3: Klik Finish Booking -> 3.1: Menampilkan konfirmasi pemesanan
-    //   4: Klik Proceed
-    //   4.1: kirimPengajuan()
-    //   4.1.1: simpanPengajuan()        <- method ini
-    //   4.1.1.1: simpan(dataPeminjaman) -> 4.1.1.2: dataTersimpan
-    //   4.1.2: pengajuanBerhasil -> 4.2: pengajuanBerhasil -> 4.3: Request Submitted ditampilkan
-    //   [Cancel] 5 / 5.1: Konfirmasi ditutup
-    // CATATAN (beda dari diagram awal, penamaan): pesan 4.1 (kirimPengajuan) dan 4.1.1 (simpanPengajuan)
+    //   2: Klik Finish Booking -> 2.1: Menampilkan konfirmasi pemesanan
+    //   3: Klik Proceed
+    //   3.1: kirimPengajuan()
+    //   3.1.1: simpanPengajuan()        <- method ini
+    //   3.1.1.1: simpan(dataPeminjaman) -> 3.1.1.2: dataTersimpan
+    //   3.1.2: pengajuanBerhasil -> 3.2: pengajuanBerhasil -> 3.3: Buka halaman Request Submitted
+    //   3.4: Halaman Request Submitted ditampilkan
+    //   [Cancel] 6 / 6.1: Konfirmasi ditutup
+    // CATATAN (beda dari diagram awal, penamaan): pesan 3.1 (kirimPengajuan) dan 3.1.1 (simpanPengajuan)
     //   disatukan menjadi satu method simpanPengajuan() di controller. Alasan: kirimPengajuan() hanya
     //   meneruskan ke simpanPengajuan() tanpa logika, dan Katalog Penamaan mencatat satu method.
-    // CATATAN (beda dari diagram awal, logika): diagram menggambar halaman Payment dan pemilihan metode
-    //   pembayaran (pesan 1.1 s.d. 2). Di kode tidak ada langkah itu (tidak ada route, view, maupun tabel
-    //   pembayaran). Alasan: peminjaman ruangan tidak memproses pembayaran, sehingga setelah Summary user
-    //   langsung menekan Finish Booking.
+    // CATATAN (penamaan): pesan 1 pada diagram berlabel "Klik Continue to Payment", tetapi diagram maupun
+    //   kode tidak punya langkah pembayaran; pesan itu hanya membuka halaman Confirmation (1.1).
     // PIC kode: Thalia Harnum Fathina (UC-11)
     public function simpanPengajuan(Request $request, int $id)
     {
+        // 3.1.1: simpanPengajuan()
         Ruangan::findOrFail($id);
         $draft = $this->draftSaya($id);
         if (! $draft) {
@@ -746,7 +771,7 @@ class PeminjamanController extends Controller
         }
 
         try {
-            // 4.1.1.1: simpan(dataPeminjaman) + 4.1.1.2: dataTersimpan
+            // 3.1.1.1: simpan(dataPeminjaman) + 3.1.1.2: dataTersimpan
             //   (status draft -> pending; trigger database mengisi tanggal_pengajuan, riwayat, notifikasi)
             $draft->update(['status' => 'pending']);
         } catch (QueryException $e) {
@@ -755,7 +780,7 @@ class PeminjamanController extends Controller
                 ->withErrors(['kirim' => 'Pengajuan gagal dikirim. '.($e->errorInfo[2] ?? '')]);
         }
 
-        // 4.1.2 / 4.2: pengajuanBerhasil -> 4.3: Request Submitted ditampilkan (lewat route booking.berhasil)
+        // 3.1.2 / 3.2: pengajuanBerhasil -> 3.3: Buka halaman Request Submitted (lewat route booking.berhasil)
         return redirect()->route('booking.berhasil', $draft->id);
     }
 
@@ -763,6 +788,7 @@ class PeminjamanController extends Controller
     // PIC kode: Thalia Harnum Fathina (UC-11)
     public function berhasil(int $id)
     {
+        // 3.3: Buka halaman Request Submitted -> 3.4: Halaman Request Submitted ditampilkan
         $p = Peminjaman::where('id', $id)
             ->where('id_mahasiswa', $this->idMahasiswa())
             ->where('status', '<>', 'draft')
@@ -775,15 +801,13 @@ class PeminjamanController extends Controller
     // $aksi = 'checkin' | 'checkout' -> pages.checkin / checkout / berhasilcheckin / berhasilcheckout
     // Diagram awal: "Check-In Ruangan [Mahasiswa ITS] v1.0" dan "Check-Out Ruangan" (Mahasiswa ITS / Tata Usaha).
     //   1: Klik tombol Check-In (atau Check-Out) -> 1.1: halaman proses_check_in / proses_check_out tampil
-    // CATATAN (beda dari diagram awal, penamaan): lifeline controller pada diagram bernama AkunController
-    //   (nama sementara saat diagram dibuat). Di kode alurnya ada di PeminjamanController karena yang diubah
-    //   adalah status peminjaman. Alasan: AkunController hanya mengurus login, daftar, dan beranda.
     // CATATAN (beda dari diagram awal, logika): pesan 1 pada diagram tidak memanggil method. Di kode
     //   halamannya dibuka lewat halamanRoomState() agar bisa mengarahkan user bila statusnya tidak cocok
     //   (mis. sudah check-in lalu membuka halaman check-in lagi).
     // PIC kode: Muhammad Trinanda Thoriq (UC-12 Check-In) & Thalia Harnum Fathina (UC-13 Check-Out) | PIC use case: Muhammad Satrio Adjie
     public function halamanRoomState(int $id, string $aksi)
     {
+        // 1.1: halaman proses_check_in / proses_check_out tampil (pesan layar, lihat catatan)
         $this->cariPeminjaman($id);   // 404 bila bukan milik user
         $booking = PeminjamanTampil::findOrFail($id);
 
@@ -822,6 +846,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-12 Check-In) & Thalia Harnum Fathina (UC-13 Check-Out) | PIC use case: Muhammad Satrio Adjie
     public function updateRoomState(Request $request, int $id, string $aksi)
     {
+        // 2.1.1: updateRoomState()
         $p = $this->cariPeminjaman($id);
         [$asal, $tujuan, $kolomWaktu] = $aksi === 'checkin'
             ? ['disetujui', 'berlangsung', 'waktu_checkin']
@@ -867,6 +892,7 @@ class PeminjamanController extends Controller
     // PIC kode: Muhammad Trinanda Thoriq (UC-12 Check-In) & Thalia Harnum Fathina (UC-13 Check-Out) | PIC use case: Muhammad Satrio Adjie
     public function berhasilRoomState(int $id, string $aksi)
     {
+        // 2.1.1.1.1.1: Load view berhasil_check_in / berhasil_check_out
         $p = $this->cariPeminjaman($id);
 
         if ($aksi === 'checkin') {

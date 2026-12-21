@@ -36,6 +36,7 @@ class NotifikasiController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-17)
     public function ambilNotifikasi(Request $request)
     {
+        // 1.1.1: ambilNotifikasi()
         // CATATAN (tambahan): parameter filter kategori (tab Bookings/Messages/Reports/System) tidak ada di
         //   diagram. Alasan: ScreenList notifikasi punya empat tab di samping All.
         $filter = $request->query('filter');

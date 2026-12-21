@@ -28,12 +28,10 @@ class PesanController extends Controller
     //   1.1.1: addMessage()               <- method ini
     //   1.1.1.1: Tambah Chat (simpan ke tabel pesan)
     //   1.1.1.1.1.1: Load view mengirim pesan
-    // CATATAN (beda dari diagram awal, penamaan): lifeline controller pada diagram bernama AkunController
-    //   (nama sementara saat diagram dibuat). Di kode method ada di PesanController sesuai Katalog Penamaan.
-    //   Alasan: AkunController hanya mengurus login, daftar, dan beranda.
     // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC use case: Muhammad Satrio Adjie
     public function addMessage(Request $request, int $id)
     {
+        // 1.1.1: addMessage()
         $me = (int) Auth::user()->id_mahasiswa;   // ASSUMPTION: lihat LaporanController
 
         // CATATAN (tambahan, tidak ada di diagram): validasi isi pesan (wajib, maks 1000 karakter) dan
@@ -68,6 +66,7 @@ class PesanController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC use case: Muhammad Satrio Adjie
     public function addMessageTu(Request $request, int $idTu)
     {
+        // [tambahan] tidak ada pesan di sequence diagram (pesan ke TU)
         InformasiTu::findOrFail($idTu);
         [$isi, $lampiran] = $this->bacaPesan($request);
 
@@ -88,6 +87,7 @@ class PesanController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC use case: Muhammad Satrio Adjie
     private function simpanSekali(Request $request, callable $simpan): void
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram (mencegah kirim ganda)
         if (! KirimSekali::klaim($request)) {
             return;
         }
@@ -108,6 +108,7 @@ class PesanController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC use case: Muhammad Satrio Adjie
     private function bacaPesan(Request $request): array
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         if (is_string($isi = $request->input('isi_pesan'))) {   // bukan teks: biar ditolak validasi
             $request->merge(['isi_pesan' => str_replace("\r\n", "\n", $isi)]);
         }
@@ -137,6 +138,7 @@ class PesanController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-15) | PIC use case: Muhammad Satrio Adjie
     private function dataLampiran(?UploadedFile $file): array
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         if (! $file) {
             return [];
         }

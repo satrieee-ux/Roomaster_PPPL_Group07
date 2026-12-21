@@ -50,6 +50,7 @@ class LaporanController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-18/UC-19/UC-20)
     private function mahasiswaId(): int
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         return (int) Auth::user()->id_mahasiswa;
     }
 
@@ -64,6 +65,7 @@ class LaporanController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-18)
     public function scan()
     {
+        // 1: klik QReport -> Halaman_QReporting tampil (pesan layar, lihat catatan)
         // Simulasi hasil scan: pakai kode ruangan pertama di data dummy
         $daftarKode = Ruangan::orderBy('id')->pluck('kode_ruangan')->all();
         $kodeDemo = $daftarKode[0] ?? '';
@@ -80,6 +82,7 @@ class LaporanController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-18/UC-19)
     public function create(Request $request)
     {
+        // 2.1.1.1.1.1.1: load view detail kerusakan (lanjutan ambilDataRuangan)
         $draft = null;
         // Hanya teks yang diterima; bentuk lain (mis. ?kode[]=x) dianggap kosong.
         $idDraft = is_string($request->query('draft')) ? $request->query('draft') : '';
@@ -136,6 +139,7 @@ class LaporanController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-19)
     private function batasUnggah(): array
     {
+        // [pendukung] helper internal, tidak ada pesan di sequence diagram
         $byte = function (string $nilai): int {
             $angka = (int) $nilai;
 
@@ -172,6 +176,7 @@ class LaporanController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-19)
     public function simpanLaporan(Request $request)
     {
+        // 2.1.1: simpanLaporan()
         $wajib = $request->input('aksi') === 'kirim' ? 'required' : 'nullable';
 
         $data = $request->validate([
@@ -294,6 +299,7 @@ class LaporanController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-19)
     public function submitted(int $id)
     {
+        // 2.1.1.1.1.1.1: load view -> 2.1.1.1.1.1.1.1: tampilkan halaman report submitted
         $laporan = LaporanKerusakan::milik($this->mahasiswaId())->where('id', $id)->first();
         abort_if(! $laporan, 404);
 
@@ -312,6 +318,7 @@ class LaporanController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-20)
     public function ambilRingkasanLaporan(int $id)
     {
+        // 1.1.1 / 3.1.1: ambilRingkasanLaporan(id)
         // 1.1.1.1: getRingkasan() + 1.1.1.1.1: dataRingkasan (laporan milik user, beserta data ruangannya)
         $l = LaporanKerusakan::getRingkasan($id, $this->mahasiswaId());
         abort_if(! $l, 404);
@@ -351,6 +358,7 @@ class LaporanController extends Controller
     // PIC kode: Anastasia Azzahra Rafif (UC-20)
     public function ambilHistoriLaporan(Request $request)
     {
+        // 2.1.1: ambilHistoriLaporan()
         $filter = $request->query('filter');
         $filter = in_array($filter, ['pending', 'diproses', 'selesai'], true) ? $filter : null;
 
